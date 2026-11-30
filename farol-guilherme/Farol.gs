@@ -393,13 +393,16 @@ function _lerProjetosPG_() {
   let situacaoEm = '';
   try { situacaoEm = String(ss.getSheetByName('CONFIG').getRange('B1').getDisplayValue() || '').trim(); } catch (e) {}
   const v = sh.getDataRange().getValues();
+  // Data pelo TEXTO da célula: o script roda em America/New_York e a planilha em São Paulo; o Date de
+  // getValues() cai às 23h do dia anterior e o slide mostrava 27/08 no lugar de 28/08 (30/11/2026).
+  const dv = sh.getDataRange().getDisplayValues();
   const cab = (v[0] || []).map(_norm_), col = nome => cab.indexOf(nome);
-  const lista = v.slice(1).filter(r => r.some(c => String(c).trim() !== '')).map(r => {
-    const cel = nome => (col(nome) >= 0 ? r[col(nome)] : '');
+  const lista = v.slice(1).map((r, i) => ({ r: r, d: dv[i + 1] || [] })).filter(o => o.r.some(c => String(c).trim() !== '')).map(o => {
+    const r = o.r, cel = nome => (col(nome) >= 0 ? r[col(nome)] : '');
     let k = _norm_(cel('situacao'));
     if (k === 'concluida' || k === 'entregue') k = 'concluido';
     const p = { projeto: String(cel('projeto') || '').trim(), area: String(cel('area cliente') || '').trim(),
-      situacao: SITUACAO_PROJ[k] ? k : '', concluidoEm: _dataPlanilha_(cel('concluido em')),
+      situacao: SITUACAO_PROJ[k] ? k : '', concluidoEm: _dataPlanilha_(col('concluido em') >= 0 ? o.d[col('concluido em')] : ''),
       feito: String(cel('o que foi feito') || '').trim(), ajustado: false };
     PROJ_AJUSTES.forEach(a => {
       if (_norm_(p.projeto).indexOf(a.contem) < 0) return;

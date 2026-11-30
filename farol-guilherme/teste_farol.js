@@ -68,7 +68,7 @@ const PROJ = [['Projeto', 'Área cliente', 'Situação', 'Concluído em', 'O que
   ['Brigada de Cheias Mega Esteio', 'Facilities', 'Em andamento', '', 'Certificado, procedimento, cartaz e vídeo da brigada. Certificado aguardando aprovação.'],
   ['Deck mensal de contratos de obra', 'Engenharia', 'Em andamento', '', 'Gerador do deck mensal de contratos de obra (Mega Curitiba, Fase 7) no Google Slides.'],
   ['Apresentações gerenciais mensais', 'Diretoria', 'Em andamento', '', 'Geração automática dos decks mensais dos Megas (Curitiba, Esteio, Itajaí), de Propriedades e de P&G.']];
-global.SpreadsheetApp = { openById: () => ({ getSheetByName: n => n === 'PROJETOS' ? { getDataRange: () => ({ getValues: () => PROJ }) }
+global.SpreadsheetApp = { openById: () => ({ getSheetByName: n => n === 'PROJETOS' ? { getDataRange: () => ({ getValues: () => PROJ, getDisplayValues: () => PROJ.map(l => l.map(c => c instanceof Date ? ('0' + c.getDate()).slice(-2) + '/' + ('0' + (c.getMonth() + 1)).slice(-2) + '/' + c.getFullYear() : String(c))) }) }
   : n === 'CONFIG' ? { getRange: () => ({ getDisplayValue: () => 'setembro 2026' }) } : null }) };
 (0, eval)(fs.readFileSync(process.argv[2], 'utf8').replace(/^const /gm, 'var '));
 atualizarFarolSetembro();
@@ -111,3 +111,5 @@ const pillK = meus[0].formas.slice(linhaK).find(f => /CONCLUÍDO|EM ANDAMENTO/.t
 console.log('Kronoos na tabela: ' + (pillK ? pillK.txt : '?') + ' (esperado CONCLUÍDO)');
 meus[0].formas.filter(f => f.fs === 6.5).forEach((f, i) => console.log('    ' + (i + 1) + '. ' + f.txt));
 console.log(fora2 ? '✗ ' + fora2 + ' formas fora da página' : '✓ projetos/entregas: nada fora da página');
+const datas = meus[0].formas.filter(f => /^\d\d\/\d\d$/.test(f.txt)).map(f => f.txt).join(', ');
+console.log('Datas na tabela: ' + datas + ' (esperado 28/08, 06/11)');
