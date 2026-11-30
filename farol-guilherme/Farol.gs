@@ -58,6 +58,7 @@ function atualizarFarolSetembro() {
   let apagados = 0;
   deck.getSlides().forEach(s => {
     const t = _textoSlide_(s);
+    if (_notas_(s).indexOf(TAG_PROJ) >= 0) return;   // de gerarProjetosEEntregas(): não é deste bloco
     if (_notas_(s).indexOf(TAG_SETEMBRO) >= 0 || MARCAS_1A_VERSAO.some(m => t.indexOf(m) >= 0)) { s.remove(); apagados++; }
   });
   if (apagados) Logger.log('Bloco de setembro anterior apagado (' + apagados + ' slides gerados pelo script).');
@@ -77,7 +78,7 @@ function atualizarFarolSetembro() {
   _meta3_(novo());
   _meta4_(novo());
   // Projetos e entregas saíram deste bloco (30/11/2026): gerarProjetosEEntregas().
-  _demandas_(novo());
+  // Demandas de outras áreas também saiu (30/11/2026): vem em gerarProjetosEEntregas(), depois das entregas.
   Logger.log('✓ Bloco de SETEMBRO criado: ' + i + ' slides no começo do deck.');
 }
 
@@ -313,8 +314,12 @@ const PROJ_POR_SLIDE = 12;
 // Correções por cima da planilha, até ela ser atualizada (Guilherme, 30/11/2026: "o Kronos do Jurídico
 // coloque como concluído"). Casa pelo nome do projeto, sem acento. Atualizou a planilha? Apague daqui.
 const PROJ_AJUSTES = [
-  { contem: 'kronoos', situacao: 'concluido',
-    feito: 'Parecer reputacional gerado no Google Docs a partir do Kronoos (v5 no ar, manual pronto).' }
+  { contem: 'kronoos', situacao: 'concluido', concluidoEm: '30/10/2026',   // Guilherme, 30/11: "finalizou em 30 de out"
+    feito: 'Parecer reputacional gerado no Google Docs a partir do Kronoos (v5 no ar, manual pronto).' },
+  { contem: 'inteligencia de mercado', concluidoEm: '22/10/2026' },   // Guilherme, 30/11: "22 de outubro foi concluído"
+  { contem: 'garantias mega itajai f4', situacao: 'concluido', concluidoEm: '16/11/2026',   // Guilherme, 30/11: "esse foi finalizado" (data: ENTREGAS.md)
+    feito: 'Garantias dos contratos e do manual do locatário cadastradas no Infraspeak, com alerta 3 meses antes. Validado pela Engenharia.' },
+  { contem: 'apresentacoes gerenciais mensais', remover: true }      // Guilherme, 30/11: "pode retirar"
 ];
 
 // Mesmas cores/rótulos de PG_SITUACAO_PROJETO (planejamento-mensal/01_Config.gs).
@@ -326,6 +331,10 @@ const SITUACAO_PROJ = {
 const SITUACAO_VAZIA = { rotulo: 'A PREENCHER', cor: '#CBD5E1', fundo: '#F1F5F9', texto: '#8592AC', ordem: 3 };
 
 // Entregas da semana passada (fontes: 27 - Projetos/ENTREGAS.md e 20 - RH - Organograma/PLANO.md, 27/11/2026).
+// Prints das telas: pasta 29 - Template Apresentações/01 - Fotos para slides/FAROL - ENTREGAS. O slide procura
+// o arquivo pelo NOME (campo foto); sem o arquivo, desenha um quadro dizendo o que salvar e onde.
+const FOTOS_ENTREGAS_PASTA_ID = '1m8OC0vFsYPEOA_sxHS_eHVkmcc2W-X6D';
+
 const ENTREGAS_SEMANA = {
   periodo: '23 a 27/11/2026',
   itens: [
@@ -335,14 +344,18 @@ const ENTREGAS_SEMANA = {
                'Mostra a prévia com as mesmas contas do deck e marca com ⚠ o que revisar.',
                'Gera o deck na pasta do projeto: capa, um slide por contrato, decisões e glossário.',
                'Atualiza sozinho, de hora em hora, quando uma planilha muda.'],
-      quem: 'Engenharia · manutenção: Business Analysis' },
+      quem: 'Engenharia · manutenção: Business Analysis',
+      proximo: 'Próximo passo: acompanhar o uso do painel pela Engenharia no fechamento de novembro.',
+      foto: 'ENG - painel.png', legenda: 'Painel da Engenharia: projeto Adeq. Friozem, prévia de nov/26 antes de gerar o deck.' },
     { area: 'RH', data: '27/11', titulo: 'Organograma Capital Realty',
       resumo: 'Organograma clicável (Web App) da CR Infra e da Deminvest, montado a partir da planilha do RH.',
       pontos: ['Dois organogramas: CR Infra (47 pessoas) e Deminvest (8 pessoas).',
                'Clique na pessoa para ver o cargo e a descrição das atividades.',
                'Busca por nome, zoom e impressão em PDF.',
                'Link liberado para quem tem e-mail da Capital; os dados seguem com o RH.'],
-      quem: 'RH (Web App) · manutenção: Business Analysis' }
+      quem: 'RH (Web App) · manutenção: Business Analysis',
+      proximo: 'Próximo passo: fechar com o RH os cadastros que ainda faltam no organograma.',
+      foto: 'ORGANOGRAMA - tela.png', legenda: 'Organograma da CR Infra no Web App.' }
   ],
   proximo: 'Próximo passo: acompanhar o uso do painel pela Engenharia no fechamento de novembro e fechar com o RH ' +
            'os cadastros que ainda faltam no organograma.'
@@ -350,16 +363,16 @@ const ENTREGAS_SEMANA = {
 
 function gerarProjetosEEntregas() {
   const deck = SlidesApp.openById(FAROL_DECK_ID);
-  // Sai: o que esta função criou antes + o "PROJETOS EM ANDAMENTO" antigo (deste script ou do megas-mensal).
-  let pos = -1, apagados = 0, demandas = -1;
+  // Sai: o que esta função criou antes + o "PROJETOS EM ANDAMENTO" antigo (deste script ou do megas-mensal)
+  // + o Demandas do bloco de setembro (agora vem daqui, depois das entregas).
+  let pos = -1, apagados = 0;
   deck.getSlides().forEach((s, k) => {
     const n = _notas_(s), t = _textoSlide_(s);
     const sai = n.indexOf(TAG_PROJ) >= 0 || n.indexOf('[FAROL-PEG] PROJETOS') >= 0 ||
-      (n.indexOf(TAG_SETEMBRO) >= 0 && t.indexOf('PROJETOS EM ANDAMENTO') >= 0);
+      (n.indexOf(TAG_SETEMBRO) >= 0 && (t.indexOf('PROJETOS EM ANDAMENTO') >= 0 || t.indexOf('DEMANDAS DE OUTRAS ÁREAS') >= 0));
     if (sai) { if (pos < 0) pos = k - apagados; s.remove(); apagados++; }
-    else if (demandas < 0 && t.indexOf('DEMANDAS DE OUTRAS ÁREAS') >= 0) demandas = k - apagados;
   });
-  if (pos < 0) pos = demandas >= 0 ? demandas : 0;   // sem o antigo: antes de "Demandas", senão no começo
+  if (pos < 0) pos = 0;
 
   let i = pos;
   const novo = () => {
@@ -369,8 +382,9 @@ function gerarProjetosEEntregas() {
     return s;
   };
   _slidesProjetosAno_(novo);
-  _entregas_(novo());
-  Logger.log('✓ Projetos + Entregas: ' + (i - pos) + ' slides na posição ' + (pos + 1) +
+  ENTREGAS_SEMANA.itens.forEach(it => _entrega_(novo(), it));
+  _demandas_(novo());
+  Logger.log('✓ Projetos + Entregas + Demandas: ' + (i - pos) + ' slides na posição ' + (pos + 1) +
     (apagados ? ' (' + apagados + ' slide(s) antigo(s) substituído(s)).' : '.'));
 }
 
@@ -406,12 +420,14 @@ function _lerProjetosPG_() {
       feito: String(cel('o que foi feito') || '').trim(), ajustado: false };
     PROJ_AJUSTES.forEach(a => {
       if (_norm_(p.projeto).indexOf(a.contem) < 0) return;
+      if (a.remover) p.remover = true;
       if (a.situacao) p.situacao = a.situacao;
+      if (a.concluidoEm) p.concluidoEm = _dataPlanilha_(a.concluidoEm);
       if (a.feito) p.feito = a.feito;
-      p.ajustado = true;
+      if (a.situacao || a.feito) p.ajustado = true;   // só a data não precisa de aviso no rodapé
     });
     return p;
-  }).filter(p => p.projeto);
+  }).filter(p => p.projeto && !p.remover);
   const sit = p => SITUACAO_PROJ[p.situacao] || SITUACAO_VAZIA;
   lista.sort((a, b) => (sit(a).ordem - sit(b).ordem) || ((a.concluidoEm || 0) - (b.concluidoEm || 0)) ||
     a.projeto.localeCompare(b.projeto));
@@ -473,7 +489,7 @@ function _tabelaProjetos_(s, itens, offset, pag, pags, dados) {
   const aj = todos.filter(p => p.ajustado).map(p => p.projeto.replace(/\s*\(.*\)\s*/, ' ').trim());
   _t_(s, DS.marginX - 4, 387, 720 - 2 * DS.marginX + 8, 14,
     'Fonte: ' + PG_PLANILHA_NOME + ', aba PROJETOS' + (dados.situacaoEm ? ' (situação de ' + dados.situacaoEm + ')' : '') + '.' +
-    (aj.length ? ' Atualizado depois da planilha: ' + aj.join(', ') + ' concluído (30/11).' : ''), 7, false, DS.textMuted);
+    (aj.length ? ' Atualizado depois da planilha: ' + aj.join(', ') + ' concluído.' : ''), 7, false, DS.textMuted);
 }
 
 function _dataCurta_(d) { return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
@@ -485,30 +501,56 @@ function _truncar_(t, max) {
   return (e > max * 0.6 ? c.slice(0, e) : c) + '…';
 }
 
-// ---------- slide das entregas ----------
-function _entregas_(s) {
+// ---------- um slide por entrega, com o print da tela ----------
+function _entrega_(s, it) {
   const E = ENTREGAS_SEMANA;
-  _headerMegas_(s, 'ENTREGAS DA SEMANA', 'Semana de ' + E.periodo + ' · ' + E.itens.length + ' entregas do Planejamento & Gestão');
-  E.itens.forEach((it, k) => {
-    const x = 32 + k * 338, y = 74, w = 318, h = 276;
-    _cartao_(s, x, y, w, h, COR.branco, true);
-    _ret_(s, x, y + 8, 4, h - 16, COR.verde);
-    _t_(s, x + 20, y + 10, 180, 16, it.area, 8, true, COR.cinza);
-    _pill_(s, x + w - 20 - 92, y + 10, 92, 16, '✓ ENTREGUE ' + it.data, COR.verdeClaro, COR.verdeEsc, 7);
-    _t_(s, x + 20, y + 30, w - 40, 24, it.titulo, 14, true, COR.texto, 'L', TIT);
-    _t_(s, x + 20, y + 56, w - 40, 32, it.resumo, 9, false, COR.corpo);
-    _ret_(s, x + 20, y + 92, w - 40, 0.75, COR.linha);
-    _t_(s, x + 20, y + 96, w - 40, 14, 'O QUE A ENTREGA FAZ', 6.8, true, COR.cinza);
-    it.pontos.forEach((p, j) => {
-      const yy = y + 114 + j * 29;
-      _bola_(s, x + 22, yy + 10, 6, COR.verde);
-      _t_(s, x + 34, yy, w - 54, 26, p, 8.6, false, COR.texto);
-    });
-    _ret_(s, x + 20, y + h - 42, w - 40, 0.75, COR.linha);
-    _t_(s, x + 20, y + h - 40, w - 40, 13, 'PARA QUEM', 6.8, true, COR.cinza);
-    _t_(s, x + 20, y + h - 27, w - 40, 20, it.quem, 8.2, false, COR.corpo);
+  _headerMegas_(s, it.titulo.toUpperCase(), 'Entrega da semana · ' + it.area.charAt(0) + it.area.slice(1).toLowerCase() +
+    ' · ' + it.data + '/2026');
+  // Coluna do texto (esquerda)
+  const x = 32, w = 262, y = 74, h = 276;
+  _cartao_(s, x, y, w, h, COR.branco, true);
+  _ret_(s, x, y + 8, 4, h - 16, COR.verde);
+  _t_(s, x + 18, y + 10, 120, 16, it.area, 8, true, COR.cinza);
+  _pill_(s, x + w - 16 - 92, y + 10, 92, 16, '✓ ENTREGUE ' + it.data, COR.verdeClaro, COR.verdeEsc, 7);
+  _t_(s, x + 18, y + 30, w - 34, 46, it.resumo, 9.2, false, COR.corpo);
+  _ret_(s, x + 18, y + 80, w - 34, 0.75, COR.linha);
+  _t_(s, x + 18, y + 84, w - 34, 14, 'O QUE A ENTREGA FAZ', 6.8, true, COR.cinza);
+  it.pontos.forEach((p, j) => {
+    const yy = y + 100 + j * 34;
+    _bola_(s, x + 20, yy + 12, 6, COR.verde);
+    _t_(s, x + 32, yy, w - 48, 32, p, 8.4, false, COR.texto);
   });
-  _proximo_(s, E.proximo);
+  _ret_(s, x + 18, y + h - 42, w - 34, 0.75, COR.linha);
+  _t_(s, x + 18, y + h - 40, w - 34, 13, 'PARA QUEM', 6.8, true, COR.cinza);
+  _t_(s, x + 18, y + h - 27, w - 34, 20, it.quem, 8.2, false, COR.corpo);
+
+  // Print da tela (direita)
+  const fx = 306, fy = 74, fw = 382, fh = 254;
+  _cartao_(s, fx, fy, fw, fh, COR.branco, true);
+  const blob = _fotoEntrega_(it.foto);
+  if (blob) {
+    const img = s.insertImage(blob);
+    const r = img.getWidth() / img.getHeight() || 1.7;
+    let iw = fw - 12, ih = iw / r;
+    if (ih > fh - 12) { ih = fh - 12; iw = ih * r; }
+    img.setWidth(iw).setHeight(ih).setLeft(fx + (fw - iw) / 2).setTop(fy + (fh - ih) / 2);
+    try { img.getBorder().getLineFill().setSolidFill(COR.linha); img.getBorder().setWeight(0.75); } catch (e) {}
+  } else {
+    _cartao_(s, fx + 16, fy + 16, fw - 32, fh - 32, COR.azulClaro, false);
+    _t_(s, fx + 30, fy + 70, fw - 60, 40, '📷 Falta o print da tela', 13, true, COR.azulEsc, 'C', TIT);
+    _t_(s, fx + 30, fy + 112, fw - 60, 60, 'Salve o print como "' + it.foto + '" na pasta 01 - Fotos para slides/FAROL - ENTREGAS ' +
+      'e rode gerarProjetosEEntregas() de novo.', 9, false, COR.corpo, 'C');
+    Logger.log('⚠ Sem o print "' + it.foto + '" na pasta FAROL - ENTREGAS: slide com o quadro de aviso.');
+  }
+  _t_(s, fx, fy + fh + 2, fw, 18, it.legenda || '', 7.5, false, COR.cinza, 'C');
+  _proximo_(s, it.proximo || E.proximo);
+}
+
+function _fotoEntrega_(nome) {
+  try {
+    const it = DriveApp.getFolderById(FOTOS_ENTREGAS_PASTA_ID).getFilesByName(nome);
+    return it.hasNext() ? it.next().getBlob() : null;
+  } catch (e) { Logger.log('⚠ Pasta de fotos: ' + e.message); return null; }
 }
 
 
@@ -517,11 +559,11 @@ function _entregas_(s) {
 // ==========================================
 function _demandas_(s) {
   _cabecalho_(s, 'DEMANDAS DE OUTRAS ÁREAS', ['Planejamento & Gestão', 'Guilherme August Padilha Marques', 'Setembro/26']);
-  [{ area: 'COMERCIAL', titulo: 'Reunião de Inteligência de Mercado', pill: 'SOLICITADO', cor: COR.azul, larg: 70,
+  [{ area: 'COMERCIAL', titulo: 'Reunião de Inteligência de Mercado', pill: '✓ ENTREGUE', cor: COR.verde, larg: 70,
      texto: 'O Comercial procurou o Planejamento para montar uma agenda que libera os convites para a reunião de ' +
-            'inteligência de mercado deles, no fim do mês.' },
-   { area: 'MELHOR IDEIA', titulo: 'Geração de escopos', pill: 'ENVIADO AO COMITÊ', cor: COR.amarelo, larg: 96,
-     texto: 'Ideia para a geração de escopos enviada para o comitê.' }].forEach((it, k) => {
+            'inteligência de mercado deles. Entregue: Web App de inscrições integrado a Planilhas e Google Agenda.' },
+   { area: 'MELHOR IDEIA', titulo: 'Geração de escopos', pill: '✓ ENTREGUE', cor: COR.verde, larg: 70,
+     texto: 'Ideia para a geração de escopos enviada para o comitê. Entregue.' }].forEach((it, k) => {
     const x = 32 + k * 338;
     _cartao_(s, x, 72, 318, 278, COR.branco, true);
     _ret_(s, x, 80, 4, 262, it.cor);
@@ -530,7 +572,7 @@ function _demandas_(s) {
     _t_(s, x + 20, 108, 286, 44, it.titulo, 15, true, COR.texto, 'L', TIT);
     _t_(s, x + 20, 156, 278, 120, it.texto, 10.5, false, COR.corpo);
   });
-  _proximo_(s, 'Outras áreas procurando o Planejamento & Gestão para apoiar projetos e eventos.');
+  _proximo_(s, 'As duas demandas de outras áreas foram entregues pelo Planejamento & Gestão.');
 }
 
 

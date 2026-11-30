@@ -53,7 +53,8 @@ global.SlidesApp = {
       deck.splice(i, 0, s); return s;
     } }
 };
-global.DriveApp = { getFileById: () => ({ getBlob: () => 'logo' }) };
+global.DriveApp = { getFileById: () => ({ getBlob: () => 'logo' }),
+  getFolderById: () => ({ getFilesByName: n => { let ok = n === 'ENG - painel.png'; return { hasNext: () => ok, next: () => { ok = false; return { getBlob: () => 'png' }; } }; } }) };
 // Aba PROJETOS como estava em 30/11/2026 (Kronoos "Em andamento" na planilha; o script põe como concluído).
 const D = (d, m) => new Date(2026, m - 1, d);
 const PROJ = [['Projeto', 'Área cliente', 'Situação', 'Concluído em', 'O que foi feito'],
@@ -97,8 +98,8 @@ const antes = deck.length;
 gerarProjetosEEntregas(); gerarProjetosEEntregas();
 const meus = deck.filter(s => s.nota === TAG_PROJ);
 console.log('\n' + logs.slice(-1)[0]);
-console.log('Projetos+Entregas: ' + meus.length + ' slides (esperado 2) · antigo saiu: ' + (deck.indexOf(antigo) < 0) +
-  ' · posição: ' + (deck.indexOf(meus[0]) + 1) + ' (esperado 7) · total ' + deck.length + ' (antes ' + antes + ', esperado +1)');
+console.log('Projetos+Entregas: ' + meus.length + ' slides (esperado 4) · antigo saiu: ' + (deck.indexOf(antigo) < 0) +
+  ' · posição: ' + (deck.indexOf(meus[0]) + 1) + ' (esperado 7) · total ' + deck.length + ' (antes ' + antes + ', esperado +3)');
 let fora2 = 0;
 meus.forEach(s => {
   const ruins = s.formas.filter(f => f.tipo !== 'ELLIPSE' && (f.x < -1 || f.y < -1 || f.x + f.w > 721 || f.y + f.h > 406));
