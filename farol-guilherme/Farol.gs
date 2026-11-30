@@ -11,6 +11,9 @@
  * Só apaga os slides que ESTE script criou (marca TAG_SETEMBRO na nota, ou os textos da 1ª versão) —
  * rodar de novo refaz o bloco sem duplicar. Nenhum outro slide do deck é tocado.
  * O conteúdo veio do Guilherme em 16/10/2026; pontos e texto das metas, da planilha de metas.
+ *
+ * gerarProjetosEEntregas() (30/11/2026): tabela dos projetos do ano (aba PROJETOS da planilha de P&G) + entregas
+ * da semana, no lugar do antigo "PROJETOS EM ANDAMENTO". Ver a seção no fim do arquivo.
  */
 const FAROL_DECK_ID   = '125XfdWiYis2J7nACFLxUVI5f0Tv6Zb85On74Nl2-LZI';
 const FAROL_MODELO_ID = '1FmApkSWO_-0ppQ4qewsiarGnEHPmaOIm3aKUX3Y6NAo';   // farol do Wilson (padrão das áreas)
@@ -73,7 +76,7 @@ function atualizarFarolSetembro() {
   _naoAplicabilidade_(novo());
   _meta3_(novo());
   _meta4_(novo());
-  _projetos_(novo());
+  // Projetos e entregas saíram deste bloco (30/11/2026): gerarProjetosEEntregas().
   _demandas_(novo());
   Logger.log('✓ Bloco de SETEMBRO criado: ' + i + ' slides no começo do deck.');
 }
@@ -296,47 +299,213 @@ function _meta4_(s) {
 
 
 // ==========================================
-// PROJETOS EM ANDAMENTO
+// PROJETOS DO ANO + ENTREGAS DA SEMANA (Guilherme, 30/11/2026)
 // ==========================================
-function _projetos_(s) {
-  _cabecalho_(s, 'PROJETOS EM ANDAMENTO', ['Planejamento & Gestão', 'Guilherme August Padilha Marques', 'Setembro/26']);
-  _cartao_(s, 32, 72, 656, 52, COR.branco, true);
-  _ret_(s, 32, 80, 4, 36, COR.azul);
-  [['PROJETOS', '2', COR.azulEsc], ['PROJETOS CONCLUÍDOS', '1 de 2', COR.verdeEsc], ['FRENTES CONCLUÍDAS', '2 de 4', COR.verdeEsc],
-   ['AGUARDANDO TERCEIROS', '1', COR.amareloEsc]].forEach((k, j) => {
-    const x = 50 + j * 164;
-    if (j) _ret_(s, x - 18, 84, 1, 28, COR.linha);
-    _t_(s, x, 80, 138, 12, k[0], 7.2, true, COR.cinza);
-    _t_(s, x, 96, 138, 21, k[1], 15, true, k[2], 'L', TIT);
+// gerarProjetosEEntregas(): troca o antigo "PROJETOS EM ANDAMENTO" (cartões com 2 projetos — "não ficou bom")
+// por 2 slides: a TABELA dos projetos do ano, igual à do deck de P&G (planejamento-mensal/14_Projetos.gs),
+// e as ENTREGAS DA SEMANA. Os slides vão no lugar do antigo; rodar de novo refaz sem duplicar (TAG_PROJ).
+// Fonte da tabela: a MESMA aba PROJETOS do deck de P&G, então os dois decks mostram a mesma lista.
+const PG_PLANILHA_ID   = '18Om-OUEsCosMKG49IGqhiBcVHBxeF3spiN6kWHngKjU';   // 03 - APRESENTAÇÃO MENSAL - GERENCIAL/PLANEJAMENTO & GESTÃO
+const PG_PLANILHA_NOME = 'PLANILHA PLANEJAMENTO & GESTÃO';
+const TAG_PROJ = '【FAROL_GUILHERME_PROJETOS】';
+const PROJ_POR_SLIDE = 12;
+
+// Correções por cima da planilha, até ela ser atualizada (Guilherme, 30/11/2026: "o Kronos do Jurídico
+// coloque como concluído"). Casa pelo nome do projeto, sem acento. Atualizou a planilha? Apague daqui.
+const PROJ_AJUSTES = [
+  { contem: 'kronoos', situacao: 'concluido',
+    feito: 'Parecer reputacional gerado no Google Docs a partir do Kronoos (v5 no ar, manual pronto).' }
+];
+
+// Mesmas cores/rótulos de PG_SITUACAO_PROJETO (planejamento-mensal/01_Config.gs).
+const SITUACAO_PROJ = {
+  'concluido':    { rotulo: 'CONCLUÍDO',    cor: '#10B981', fundo: '#DEF4E9', texto: '#0B5C34', ordem: 0 },
+  'em andamento': { rotulo: 'EM ANDAMENTO', cor: '#065CA9', fundo: '#E9F0FA', texto: '#003D7B', ordem: 1 },
+  'pausado':      { rotulo: 'PAUSADO',      cor: '#94A3B8', fundo: '#EEF1F5', texto: '#46516B', ordem: 2 }
+};
+const SITUACAO_VAZIA = { rotulo: 'A PREENCHER', cor: '#CBD5E1', fundo: '#F1F5F9', texto: '#8592AC', ordem: 3 };
+
+// Entregas da semana passada (fontes: 27 - Projetos/ENTREGAS.md e 20 - RH - Organograma/PLANO.md, 27/11/2026).
+const ENTREGAS_SEMANA = {
+  periodo: '23 a 27/11/2026',
+  itens: [
+    { area: 'ENGENHARIA', data: '27/11', titulo: 'Apresentação de contratos',
+      resumo: 'Painel web em que a Engenharia gera sozinha o deck mensal de contratos de obra de qualquer projeto.',
+      pontos: ['Lê a planilha de cada contrato e sugere o mês de corte da apresentação.',
+               'Mostra a prévia com as mesmas contas do deck e marca com ⚠ o que revisar.',
+               'Gera o deck na pasta do projeto: capa, um slide por contrato, decisões e glossário.',
+               'Atualiza sozinho, de hora em hora, quando uma planilha muda.'],
+      quem: 'Engenharia · manutenção: Business Analysis' },
+    { area: 'RH', data: '27/11', titulo: 'Organograma Capital Realty',
+      resumo: 'Organograma clicável (Web App) da CR Infra e da Deminvest, montado a partir da planilha do RH.',
+      pontos: ['Dois organogramas: CR Infra (47 pessoas) e Deminvest (8 pessoas).',
+               'Clique na pessoa para ver o cargo e a descrição das atividades.',
+               'Busca por nome, zoom e impressão em PDF.',
+               'Link liberado para quem tem e-mail da Capital; os dados seguem com o RH.'],
+      quem: 'RH (Web App) · manutenção: Business Analysis' }
+  ],
+  proximo: 'Próximo passo: acompanhar o uso do painel pela Engenharia no fechamento de novembro e fechar com o RH ' +
+           'os cadastros que ainda faltam no organograma.'
+};
+
+function gerarProjetosEEntregas() {
+  const deck = SlidesApp.openById(FAROL_DECK_ID);
+  // Sai: o que esta função criou antes + o "PROJETOS EM ANDAMENTO" antigo (deste script ou do megas-mensal).
+  let pos = -1, apagados = 0, demandas = -1;
+  deck.getSlides().forEach((s, k) => {
+    const n = _notas_(s), t = _textoSlide_(s);
+    const sai = n.indexOf(TAG_PROJ) >= 0 || n.indexOf('[FAROL-PEG] PROJETOS') >= 0 ||
+      (n.indexOf(TAG_SETEMBRO) >= 0 && t.indexOf('PROJETOS EM ANDAMENTO') >= 0);
+    if (sai) { if (pos < 0) pos = k - apagados; s.remove(); apagados++; }
+    else if (demandas < 0 && t.indexOf('DEMANDAS DE OUTRAS ÁREAS') >= 0) demandas = k - apagados;
   });
-  const projeto = (x, faixa, etiqueta, corEt, larg, titulo, desc, frentes) => {
-    _cartao_(s, x, 140, 318, 210, COR.branco, true);
-    _ret_(s, x, 148, 4, 194, faixa);
-    _pill_(s, x + 318 - 20 - larg, 153, larg, 16, etiqueta, corEt, COR.branco, 7);
-    _t_(s, x + 20, 151, 318 - 40 - larg, 20, titulo, 12.25, true, COR.texto, 'L', TIT);
-    _t_(s, x + 20, 174, 278, 30, desc, 9, false, COR.corpo);
-    _ret_(s, x + 20, 206, 278, 0.75, COR.linha);
-    _t_(s, x + 20, 210, 286, 13, 'FRENTES DE TRABALHO', 6.8, true, COR.cinza);
-    frentes.forEach((f, k) => {
-      const y = 228 + k * 55;
-      _bola_(s, x + 20, y + 4, 9, f.bola);
-      _t_(s, x + 36, y, 270, 14, f.nome, 9.6, true, COR.texto, 'L', TIT);
-      _t_(s, x + 36, y + 16, 262, 20, f.texto, 8.2, false, COR.corpo);
-      let px = x + 36;
-      (f.marcos || []).forEach(m => { const w = m.length * 4.1 + 14; _pill_(s, px, y + 38, w, 14, m, COR.amareloClaro, COR.amareloEsc, 6.6); px += w + 6; });
-    });
+  if (pos < 0) pos = demandas >= 0 ? demandas : 0;   // sem o antigo: antes de "Demandas", senão no começo
+
+  let i = pos;
+  const novo = () => {
+    const s = deck.insertSlide(i++, SlidesApp.PredefinedLayout.BLANK);
+    s.getBackground().setSolidFill(DS.bgSlide);
+    try { s.getNotesPage().getSpeakerNotesShape().getText().setText(TAG_PROJ); } catch (e) {}
+    return s;
   };
-  projeto(32, COR.verde, '✓ CONCLUÍDO', COR.verde, 63.6, '1. Pesquisa do RH', 'Criar a plataforma da pesquisa e aplicá-la entre as áreas.', [
-    { nome: 'Plataforma da pesquisa', texto: 'Plataforma criada e disponibilizada para o RH.', bola: COR.verde },
-    { nome: 'Pesquisa entre as áreas', texto: 'Aplicada e encerrada — projeto entregue.', bola: COR.verde }]);
-  projeto(370, COR.amarelo, '⏳ EM ANDAMENTO', COR.amarelo, 75, '2. Automações no Jurídico',
-    'Automatizar a criação do Kronnos e organizar as pastas do Jurídico.', [
-    { nome: 'Criação do Kronnos', texto: 'Primeiro rascunho feito — retorno ainda em outubro.', bola: COR.amarelo,
-      marcos: ['19/ago · iniciado', '11/set · feedbacks recebidos'] },
-    { nome: 'Organização de Pastas', texto: 'Não iniciado — depende do Jurídico para começar.', bola: COR.cinzaClaro,
-      marcos: ['⏸ aguardando Jurídico'] }]);
-  _proximo_(s, 'Próximo passo: retomar a automação do Kronnos em outubro a partir do primeiro rascunho e acionar o ' +
-    'Jurídico para a Organização de Pastas.');
+  _slidesProjetosAno_(novo);
+  _entregas_(novo());
+  Logger.log('✓ Projetos + Entregas: ' + (i - pos) + ' slides na posição ' + (pos + 1) +
+    (apagados ? ' (' + apagados + ' slide(s) antigo(s) substituído(s)).' : '.'));
+}
+
+// ---------- leitura da aba PROJETOS ----------
+function _norm_(v) {
+  return String(v == null ? '' : v).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function _dataPlanilha_(v) {
+  if (v instanceof Date && !isNaN(v)) return v;
+  const m = String(v == null ? '' : v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if (!m) return null;
+  return new Date(m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+}
+
+function _lerProjetosPG_() {
+  const ss = SpreadsheetApp.openById(PG_PLANILHA_ID);
+  const sh = ss.getSheetByName('PROJETOS');
+  if (!sh) throw new Error('aba PROJETOS não encontrada em ' + PG_PLANILHA_NOME);
+  let situacaoEm = '';
+  try { situacaoEm = String(ss.getSheetByName('CONFIG').getRange('B1').getDisplayValue() || '').trim(); } catch (e) {}
+  const v = sh.getDataRange().getValues();
+  const cab = (v[0] || []).map(_norm_), col = nome => cab.indexOf(nome);
+  const lista = v.slice(1).filter(r => r.some(c => String(c).trim() !== '')).map(r => {
+    const cel = nome => (col(nome) >= 0 ? r[col(nome)] : '');
+    let k = _norm_(cel('situacao'));
+    if (k === 'concluida' || k === 'entregue') k = 'concluido';
+    const p = { projeto: String(cel('projeto') || '').trim(), area: String(cel('area cliente') || '').trim(),
+      situacao: SITUACAO_PROJ[k] ? k : '', concluidoEm: _dataPlanilha_(cel('concluido em')),
+      feito: String(cel('o que foi feito') || '').trim(), ajustado: false };
+    PROJ_AJUSTES.forEach(a => {
+      if (_norm_(p.projeto).indexOf(a.contem) < 0) return;
+      if (a.situacao) p.situacao = a.situacao;
+      if (a.feito) p.feito = a.feito;
+      p.ajustado = true;
+    });
+    return p;
+  }).filter(p => p.projeto);
+  const sit = p => SITUACAO_PROJ[p.situacao] || SITUACAO_VAZIA;
+  lista.sort((a, b) => (sit(a).ordem - sit(b).ordem) || ((a.concluidoEm || 0) - (b.concluidoEm || 0)) ||
+    a.projeto.localeCompare(b.projeto));
+  return { lista: lista, situacaoEm: situacaoEm };
+}
+
+// ---------- slide(s) da tabela ----------
+function _slidesProjetosAno_(novo) {
+  let dados;
+  try { dados = _lerProjetosPG_(); }
+  catch (e) {
+    const s = novo();
+    _headerMegas_(s, 'PROJETOS REALIZADOS EM 2026', 'Planejamento & Gestão');
+    _t_(s, 32, 100, 656, 40, '⚠ Não foi possível ler a aba PROJETOS: ' + e.message, 11, true, '#9B1C1C');
+    Logger.log('⚠ Projetos: ' + e.message);
+    return;
+  }
+  const L = dados.lista, pags = Math.max(1, Math.ceil(L.length / PROJ_POR_SLIDE));
+  for (let p = 0; p < pags; p++) {
+    _tabelaProjetos_(novo(), L.slice(p * PROJ_POR_SLIDE, (p + 1) * PROJ_POR_SLIDE), p * PROJ_POR_SLIDE, p + 1, pags, dados);
+  }
+}
+
+function _tabelaProjetos_(s, itens, offset, pag, pags, dados) {
+  const todos = dados.lista;
+  const conc = todos.filter(p => p.situacao === 'concluido').length;
+  const and = todos.filter(p => p.situacao === 'em andamento').length;
+  _headerMegas_(s, 'PROJETOS REALIZADOS EM 2026' + (pags > 1 ? ' (' + pag + '/' + pags + ')' : ''),
+    todos.length + ' projetos no ano · ' + conc + ' concluído(s) · ' + and + ' em andamento');
+
+  // Mesmas colunas do deck de P&G (14_Projetos.gs). Caixas com 5 pt de folga para o recuo interno do Slides.
+  const x = DS.marginX + 3;
+  const cols = [{ w: 24, a: 'C' }, { w: 190, a: 'L' }, { w: 92, a: 'L' }, { w: 82, a: 'C' }, { w: 56, a: 'C' }, { w: 210, a: 'L' }];
+  const W = cols.reduce((a, c) => a + c.w, 0);
+  _ret_(s, x, 72, W, 16, DS.brandDark);
+  let xx = x;
+  ['Nº', 'PROJETO', 'ÁREA CLIENTE', 'SITUAÇÃO', 'CONCLUÍDO', 'O QUE FOI FEITO'].forEach((h, j) => {
+    _t_(s, xx - 5, 72, cols[j].w + 10, 16, h, 7, true, COR.branco, cols[j].a, TIT); xx += cols[j].w;
+  });
+
+  const alt = Math.min(36, Math.floor(296 / Math.max(itens.length, 1)));
+  let y = 88;
+  itens.forEach((p, i) => {
+    const st = SITUACAO_PROJ[p.situacao] || SITUACAO_VAZIA;
+    _ret_(s, x, y + alt - 0.25, W, 0.5, DS.lines);
+    _ret_(s, x, y + 4, 3, alt - 8, st.cor);
+    let c = x;
+    _t_(s, c - 5, y, cols[0].w + 10, alt, String(offset + i + 1), 8, true, DS.textMuted, 'C'); c += cols[0].w;
+    _t_(s, c - 5, y, cols[1].w + 6, alt, p.projeto, 8.5, true, DS.textMain, 'L'); c += cols[1].w;
+    _t_(s, c - 5, y, cols[2].w + 6, alt, p.area || '—', 7.5, false, DS.textBody, 'L'); c += cols[2].w;
+    _pill_(s, c + 4, y + alt / 2 - 6, cols[3].w - 8, 12, st.rotulo, st.fundo, st.texto, 6.5); c += cols[3].w;
+    _t_(s, c - 5, y, cols[4].w + 10, alt, p.concluidoEm ? _dataCurta_(p.concluidoEm) : '—', 8, false,
+      p.concluidoEm ? DS.textMain : DS.textMuted, 'C'); c += cols[4].w;
+    _t_(s, c - 5, y, cols[5].w + 8, alt, _truncar_(p.feito || '—', 105), 7, false, DS.textBody, 'L');
+    y += alt;
+  });
+  if (!itens.length) _t_(s, x, 100, 400, 20, 'Nenhum projeto na aba PROJETOS.', 10, false, DS.textMuted);
+
+  const aj = todos.filter(p => p.ajustado).map(p => p.projeto.replace(/\s*\(.*\)\s*/, ' ').trim());
+  _t_(s, DS.marginX - 4, 387, 720 - 2 * DS.marginX + 8, 14,
+    'Fonte: ' + PG_PLANILHA_NOME + ', aba PROJETOS' + (dados.situacaoEm ? ' (situação de ' + dados.situacaoEm + ')' : '') + '.' +
+    (aj.length ? ' Atualizado depois da planilha: ' + aj.join(', ') + ' concluído (30/11).' : ''), 7, false, DS.textMuted);
+}
+
+function _dataCurta_(d) { return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
+
+function _truncar_(t, max) {
+  t = String(t || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const c = t.slice(0, max), e = c.lastIndexOf(' ');
+  return (e > max * 0.6 ? c.slice(0, e) : c) + '…';
+}
+
+// ---------- slide das entregas ----------
+function _entregas_(s) {
+  const E = ENTREGAS_SEMANA;
+  _headerMegas_(s, 'ENTREGAS DA SEMANA', 'Semana de ' + E.periodo + ' · ' + E.itens.length + ' entregas do Planejamento & Gestão');
+  E.itens.forEach((it, k) => {
+    const x = 32 + k * 338, y = 74, w = 318, h = 276;
+    _cartao_(s, x, y, w, h, COR.branco, true);
+    _ret_(s, x, y + 8, 4, h - 16, COR.verde);
+    _t_(s, x + 20, y + 10, 180, 16, it.area, 8, true, COR.cinza);
+    _pill_(s, x + w - 20 - 92, y + 10, 92, 16, '✓ ENTREGUE ' + it.data, COR.verdeClaro, COR.verdeEsc, 7);
+    _t_(s, x + 20, y + 30, w - 40, 24, it.titulo, 14, true, COR.texto, 'L', TIT);
+    _t_(s, x + 20, y + 56, w - 40, 32, it.resumo, 9, false, COR.corpo);
+    _ret_(s, x + 20, y + 92, w - 40, 0.75, COR.linha);
+    _t_(s, x + 20, y + 96, w - 40, 14, 'O QUE A ENTREGA FAZ', 6.8, true, COR.cinza);
+    it.pontos.forEach((p, j) => {
+      const yy = y + 114 + j * 29;
+      _bola_(s, x + 22, yy + 10, 6, COR.verde);
+      _t_(s, x + 34, yy, w - 54, 26, p, 8.6, false, COR.texto);
+    });
+    _ret_(s, x + 20, y + h - 42, w - 40, 0.75, COR.linha);
+    _t_(s, x + 20, y + h - 40, w - 40, 13, 'PARA QUEM', 6.8, true, COR.cinza);
+    _t_(s, x + 20, y + h - 27, w - 40, 20, it.quem, 8.2, false, COR.corpo);
+  });
+  _proximo_(s, E.proximo);
 }
 
 

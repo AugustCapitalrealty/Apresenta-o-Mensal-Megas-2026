@@ -54,6 +54,22 @@ global.SlidesApp = {
     } }
 };
 global.DriveApp = { getFileById: () => ({ getBlob: () => 'logo' }) };
+// Aba PROJETOS como estava em 30/11/2026 (Kronoos "Em andamento" na planilha; o script põe como concluído).
+const D = (d, m) => new Date(2026, m - 1, d);
+const PROJ = [['Projeto', 'Área cliente', 'Situação', 'Concluído em', 'O que foi feito'],
+  ['Pesquisa de Satisfação Interdepartamental', 'RH', 'Concluído', D(28, 8), 'Plataforma da pesquisa (formulário e painel do RH) criada e aplicada entre as áreas. Pesquisa encerrada em 28/08.'],
+  ['Papo com RH', 'RH', 'Concluído', D(6, 11), 'Site de inscrição com painel em planilha, lista de espera, convite com sala e Meet, e-mails do RH e relatório mensal em PDF. Manual POP entregue.'],
+  ['Agendamento: Apresentação de Inteligência de Mercado', 'Comercial / Marketing', 'Concluído', '', 'Web App de inscrições integrado a Planilhas e Google Agenda. No ar (versão 7).'],
+  ['Reembolsos: processo, manual e procedimento', 'Financeiro', 'Em andamento', '', 'Entrevistas com as áreas e com o Financeiro; análise e deck do diagnóstico. Meta 2026.'],
+  ['Garantias Mega Itajaí F4', 'Engenharia', 'Em andamento', '', 'Garantias dos contratos e do manual do locatário viram avisos no Infraspeak: 9 de 10 cadastradas.'],
+  ['Garantias Mega Curitiba F5B', 'Engenharia', 'Em andamento', '', 'Manual lido; base para a Engenharia e planilha para o Infraspeak prontas.'],
+  ['Revisão dos checklists do Infraspeak', 'Facilities', 'Em andamento', '', 'Diagnóstico de todos os checklists (sentido, frequência e lacunas) num Web App (v17).'],
+  ['Gerador de Parecer Reputacional (Kronoos)', 'Jurídico', 'Em andamento', '', 'Parecer gerado no Google Docs a partir do Kronoos (v5 no ar, manual pronto). Falta migrar para o Drive do Jurídico.'],
+  ['Brigada de Cheias Mega Esteio', 'Facilities', 'Em andamento', '', 'Certificado, procedimento, cartaz e vídeo da brigada. Certificado aguardando aprovação.'],
+  ['Deck mensal de contratos de obra', 'Engenharia', 'Em andamento', '', 'Gerador do deck mensal de contratos de obra (Mega Curitiba, Fase 7) no Google Slides.'],
+  ['Apresentações gerenciais mensais', 'Diretoria', 'Em andamento', '', 'Geração automática dos decks mensais dos Megas (Curitiba, Esteio, Itajaí), de Propriedades e de P&G.']];
+global.SpreadsheetApp = { openById: () => ({ getSheetByName: n => n === 'PROJETOS' ? { getDataRange: () => ({ getValues: () => PROJ }) }
+  : n === 'CONFIG' ? { getRange: () => ({ getDisplayValue: () => 'setembro 2026' }) } : null }) };
 (0, eval)(fs.readFileSync(process.argv[2], 'utf8').replace(/^const /gm, 'var '));
 atualizarFarolSetembro();
 console.log(logs.join('\n'));
@@ -72,3 +88,26 @@ console.log(fora ? '\n✗ ' + fora + ' formas fora da página' : '\n✓ nada for
 const outro = slide(); outro.insertShape('TEXT_BOX', 10, 10, 100, 20).getText().setText('FAROL DE METAS · AGOSTO'); deck.push(outro);
 atualizarFarolSetembro();
 console.log('2ª execução:', logs.slice(-2).join(' | '), '· slides:', deck.length, '· o de agosto ficou:', deck.indexOf(outro) >= 0);
+
+// --- Projetos + Entregas (30/11/2026) ---
+// Simula o "PROJETOS EM ANDAMENTO" antigo no deck: tem que sair e os 2 slides novos entram no lugar dele.
+const antigo = slide(); antigo.nota = TAG_SETEMBRO; antigo.insertShape('TEXT_BOX', 10, 10, 200, 20).getText().setText('PROJETOS EM ANDAMENTO');
+deck.splice(6, 0, antigo);
+const antes = deck.length;
+gerarProjetosEEntregas(); gerarProjetosEEntregas();
+const meus = deck.filter(s => s.nota === TAG_PROJ);
+console.log('\n' + logs.slice(-1)[0]);
+console.log('Projetos+Entregas: ' + meus.length + ' slides (esperado 2) · antigo saiu: ' + (deck.indexOf(antigo) < 0) +
+  ' · posição: ' + (deck.indexOf(meus[0]) + 1) + ' (esperado 7) · total ' + deck.length + ' (antes ' + antes + ', esperado +1)');
+let fora2 = 0;
+meus.forEach(s => {
+  const ruins = s.formas.filter(f => f.tipo !== 'ELLIPSE' && (f.x < -1 || f.y < -1 || f.x + f.w > 721 || f.y + f.h > 406));
+  fora2 += ruins.length;
+  const tit = s.formas.find(f => f.fs === 19);
+  console.log('  ' + (tit ? tit.txt : '?') + ' — ' + s.formas.length + ' formas' + (ruins.length ? ' · FORA: ' + ruins.map(r => JSON.stringify(r.txt)).join(', ') : ''));
+});
+const linhaK = meus[0].formas.findIndex(f => f.txt === 'Gerador de Parecer Reputacional (Kronoos)');
+const pillK = meus[0].formas.slice(linhaK).find(f => /CONCLUÍDO|EM ANDAMENTO/.test(f.txt));
+console.log('Kronoos na tabela: ' + (pillK ? pillK.txt : '?') + ' (esperado CONCLUÍDO)');
+meus[0].formas.filter(f => f.fs === 6.5).forEach((f, i) => console.log('    ' + (i + 1) + '. ' + f.txt));
+console.log(fora2 ? '✗ ' + fora2 + ' formas fora da página' : '✓ projetos/entregas: nada fora da página');
