@@ -291,9 +291,9 @@ function getSpreadsheetIdAtivo()  { return getProjetoAtivo().spreadsheetId;  }
 // Sem financeiroId (ou se o arquivo não abrir), cai na aba antiga da
 // planilha do Mega — FINANCEIRO BRIDGE / METRO QUADRADO — e avisa no log.
 const FINANCEIRO_IDS = {
-  CURITIBA: '1CT7fMByW9fC1zMED84Dx0Jcson1weS3BALvXOoWetw8',   // mega-curitiba-outubro
-  ITAJAI  : '1H8fjn23nSh9diNxBpOwo5e6dszq8Mj41fyHjp51LgdQ',   // mega-itajai
-  ESTEIO  : '1SlGajME_0cs2JZpm8LOiNsFjYWhGgm9bAcMXi06WGkI'    // mega-esteio-outubro
+  CURITIBA: '1fbIVX9k4DiHmZ7JpVlYuF2OYLQp0KkDw5W2vCgyCNTM',   // mega-curitiba-novembro (07/12/2026)
+  ITAJAI  : '1irrMhVSbsaYG0g1Jifz5XDGkBNbu9kNGRfBpGo-eCDQ',   // mega-itajai-novembro   (07/12/2026)
+  ESTEIO  : '1FWYvl-ilp9pudEtB5-4ZxyfLaP4vZjKRqWFMHCuvq0Q'    // mega-esteio-novembro   (07/12/2026)
 };
 
 // abaLegada: 'FINANCEIRO BRIDGE' ou 'METRO QUADRADO' (a aba que a planilha
