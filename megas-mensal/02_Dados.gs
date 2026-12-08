@@ -1869,7 +1869,7 @@ function obterDadosCustoM2() {
     // Planilha do financeiro do Mega (ver getAbaFinanceiro_ em 01_Config):
     // as linhas "TOTAL ÁREA ..." e "R$ M² MÊS" vêm na mesma tabela.
     const sheet = getAbaFinanceiro_('METRO QUADRADO');
-    if (!sheet) throw new Error('Financeiro não encontrado (FINANCEIRO_IDS nem aba METRO QUADRADO)');
+    if (!sheet) throw new Error('Financeiro não encontrado (nem na pasta de apoio, nem aba METRO QUADRADO)');
 
     const rango  = sheet.getDataRange();
     const data   = rango.getDisplayValues();

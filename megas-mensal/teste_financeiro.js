@@ -13,6 +13,9 @@ const tab=[hdr,lin('Despesa de pessoal',100,200),lin('energia eletrica',10,20),
 const sheet={getDataRange:()=>({getValues:()=>tab,getDisplayValues:()=>tab}),getName:()=>'mega-esteio-outubro'};
 const dados={getRange:()=>({getValue:()=>'OUTUBRO 2026',getDisplayValue:()=>'OUTUBRO 2026'})};
 global.Logger={log:()=>{}};
+// 08/12/2026: o financeiro é achado pela pasta (DriveApp), não por ID fixo.
+global.MimeType={GOOGLE_SHEETS:'sheets'};
+global.DriveApp={getFolderById:()=>({getFilesByType:()=>{const l=[{getId:()=>'fin',getName:()=>'mega-esteio-outubro',isTrashed:()=>false,getLastUpdated:()=>new Date(2026,10,1)}];let i=0;return{hasNext:()=>i<l.length,next:()=>l[i++]};}})};
 global.SpreadsheetApp={openById:id=>({getSheets:()=>[sheet],getSheetByName:n=>n==='DADOS'?dados:null})};
 let src='';for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.gs')).sort())src+=fs.readFileSync(path.join(dir,f),'utf8').replace(/^(const|let) /gm,'var ')+'\n';
 (0,eval)(src);

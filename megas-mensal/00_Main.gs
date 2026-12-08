@@ -154,10 +154,13 @@ function regerarEsteioComCheck()   { setProjetoAtivo('ESTEIO');   regerarApresen
 // PONTOS DE ENTRADA — TODAS AS CIDADES
 // ==========================================
 function gerarTodas() {
+  const barrados = [];
   ['CURITIBA', 'ITAJAI', 'ESTEIO'].forEach(c => {
     setProjetoAtivo(c);
-    gerarApresentacaoCompleta_();
+    try { gerarApresentacaoCompleta_(); }
+    catch (e) { barrados.push(e.message); }
   });
+  if (barrados.length) throw new Error(barrados.length + ' deck(s) não gerado(s): ' + barrados.join(' | '));
 }
 
 function gerarTodosOsMegas() {
@@ -165,9 +168,24 @@ function gerarTodosOsMegas() {
 }
 
 function regerarTodas() {
+  // Um Mega barrado pela trava do financeiro não impede os outros; no fim,
+  // erro vermelho listando os que ficaram sem gerar.
+  const barrados = [];
   ['CURITIBA', 'ITAJAI', 'ESTEIO'].forEach(c => {
     setProjetoAtivo(c);
-    regerarApresentacaoCompleta_();
+    try { regerarApresentacaoCompleta_(); }
+    catch (e) { barrados.push(e.message); }
+  });
+  if (barrados.length) throw new Error(barrados.length + ' deck(s) não gerado(s): ' + barrados.join(' | '));
+}
+
+// Diagnóstico (rodar no editor, sem gerar nada): para cada Mega, qual planilha
+// do financeiro seria usada e se ela tem o Real do mês de referência.
+function diagnosticarFinanceiro() {
+  ['CURITIBA', 'ITAJAI', 'ESTEIO'].forEach(c => {
+    setProjetoAtivo(c);
+    const r = conferirFinanceiroDoMes_();
+    Logger.log((r.ok ? '✓ ' : '✗ ') + PROJETOS[c].nome + ' (' + obterMesReferencia_().siglaAno + '): ' + r.msg);
   });
 }
 
@@ -237,6 +255,7 @@ function _megasConferirProjeto_() {
 
 function gerarApresentacaoCompleta_() {
   if (!_megasConferirProjeto_()) return;
+  _travaFinanceiro_();
   const projeto = getProjetoAtivo();
   Logger.log('▶ Gerando apresentação de ' + projeto.nome);
 
@@ -371,6 +390,7 @@ function limparApresentacao_() {
 
 function regerarApresentacaoCompleta_() {
   if (!_megasConferirProjeto_()) return;
+  _travaFinanceiro_();   // antes de limpar: se o financeiro do mês faltar, o deck atual fica intacto
   const tinhaCapaAntiga = limparApresentacao_() > 0;
   gerarApresentacaoCompleta_();
 

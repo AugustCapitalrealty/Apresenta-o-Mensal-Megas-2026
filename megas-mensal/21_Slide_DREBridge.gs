@@ -77,7 +77,7 @@ function obterDadosBridge() {
   // Planilha do financeiro do Mega (ver getAbaFinanceiro_ em 01_Config);
   // a aba NOME_ABA_BRIDGE da planilha do Mega fica só como reserva.
   const sheet = getAbaFinanceiro_(NOME_ABA_BRIDGE);
-  if (!sheet) throw new Error('Financeiro não encontrado (FINANCEIRO_IDS nem aba "' + NOME_ABA_BRIDGE + '").');
+  if (!sheet) throw new Error('Financeiro não encontrado (nem na pasta de apoio, nem aba "' + NOME_ABA_BRIDGE + '").');
 
   const data = sheet.getDataRange().getValues();
   if (data.length < 2) return null;

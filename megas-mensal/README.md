@@ -27,16 +27,31 @@ slides são gerados diretamente na apresentação Google Slides correspondente.
 
 O financeiro (DRE, Bridge, Resultado Operacional, Custo do m², orçamento do
 analista) é lido de uma **planilha própria por Mega** em
-`29 - Template Apresentações/02 - PLANILHAS DE APOIO/`, configurada em
-`FINANCEIRO_IDS` (`01_Config.gs`). Lida a 1ª aba. Formato = o da antiga aba
-FINANCEIRO BRIDGE (trincas Orç | Real/Ritmo | Variação por mês) com as linhas
-`TOTAL ÁREA ...` / `R$ M² MÊS` no fim (o que antes ia na METRO QUADRADO).
-Sem ID ou se o arquivo não abrir, cai nas abas antigas da planilha do Mega.
+`29 - Template Apresentações/02 - PLANILHAS DE APOIO/` (`FINANCEIRO_PASTA_ID`).
+Lida a 1ª aba. Formato = o da antiga aba FINANCEIRO BRIDGE (trincas
+Orç | Real/Ritmo | Variação por mês) com as linhas `TOTAL ÁREA ...` /
+`R$ M² MÊS` no fim (o que antes ia na METRO QUADRADO).
+
+**Achada pela pasta, sem ID fixo (desde 08/12/2026):** a planilha Google mais
+recente, fora da lixeira, cujo nome contém `curitiba` / `itajai` / `esteio`
+(sem acento/caixa; `FINANCEIRO_NOME`). Todo mês: **só subir o export novo na
+pasta** e tirar dela o do mês anterior. Duas candidatas → usa a mais recente e
+avisa no log. Sem nenhuma, cai nas abas antigas da planilha do Mega.
+`FINANCEIRO_ID_FORCADO` é só para emergência (recusa arquivo na lixeira).
+Motivo: em 07/12/2026 os IDs fixos apontavam para as planilhas de outubro,
+que estavam na lixeira, e `openById` abre arquivo da lixeira sem erro.
+
+**Trava do mês (`_travaFinanceiro_`, no início de `gerar*`/`regerar*`):** a
+planilha precisa ter a coluna `Real <MÊS>/<aa>` do mês de referência com algum
+valor. Se estiver como `Ritmo`, faltar ou vier zerada, a execução para com erro
+vermelho **antes de apagar o deck**. `regerarTodas`/`gerarTodas` seguem com os
+outros Megas e no fim listam os barrados. `diagnosticarFinanceiro()` mostra,
+sem gerar nada, qual arquivo cada Mega usaria e se passa na trava. Teste:
+`node megas-mensal/teste_trava_financeiro.js` (16).
 
 **O mês de referência é sempre o B1 da aba DADOS da planilha do Mega**
 (`obterMesReferencia_`), inclusive no Custo do m² — a planilha do financeiro
-não define mês. Todo mês: trocar o arquivo e atualizar o ID em
-`FINANCEIRO_IDS`, ou sobrescrever o conteúdo do mesmo arquivo.
+não define mês.
 
 ## Como usar
 

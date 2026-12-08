@@ -276,40 +276,145 @@ function getSpreadsheetIdAtivo()  { return getProjetoAtivo().spreadsheetId;  }
 // ==========================================
 // O financeiro (Orç × Real × Ritmo por rubrica, mês a mês, + linhas de
 // R$/m²) vem de uma planilha SEPARADA por Mega, em
-// "29 - Template Apresentações/02 - PLANILHAS DE APOIO/" — `financeiroId`
-// em FINANCEIRO_IDS abaixo. É a mesma tabela que antes era colada em DUAS
+// "29 - Template Apresentações/02 - PLANILHAS DE APOIO/" (achada pela pasta,
+// ver abaixo). É a mesma tabela que antes era colada em DUAS
 // abas da planilha do Mega (FINANCEIRO BRIDGE e METRO QUADRADO): mesmo
 // cabeçalho "Orç Jan/26 | Real Jan/26 | Variação R$" em trincas, Ritmo nos
 // meses futuros, e as linhas "TOTAL ÁREA ..." + "R$ M² MÊS" no fim. Por isso
 // os leitores não mudaram — só a aba de onde leem.
 //
-// Lida a PRIMEIRA aba do arquivo (o nome dela muda a cada export:
-// "mega-curitiba-outubro", "mega-itajai"...). Todo mês: trocar o arquivo
-// por um novo e atualizar o ID aqui, OU sobrescrever o conteúdo do mesmo
-// arquivo (aí o ID não muda).
+// Lida a PRIMEIRA aba do arquivo (o nome dela muda a cada export).
 //
-// Sem financeiroId (ou se o arquivo não abrir), cai na aba antiga da
-// planilha do Mega — FINANCEIRO BRIDGE / METRO QUADRADO — e avisa no log.
-const FINANCEIRO_IDS = {
-  CURITIBA: '1fbIVX9k4DiHmZ7JpVlYuF2OYLQp0KkDw5W2vCgyCNTM',   // mega-curitiba-novembro (07/12/2026)
-  ITAJAI  : '1irrMhVSbsaYG0g1Jifz5XDGkBNbu9kNGRfBpGo-eCDQ',   // mega-itajai-novembro   (07/12/2026)
-  ESTEIO  : '1FWYvl-ilp9pudEtB5-4ZxyfLaP4vZjKRqWFMHCuvq0Q'    // mega-esteio-novembro   (07/12/2026)
-};
+// O ARQUIVO É ACHADO PELA PASTA, NÃO POR ID (desde 08/12/2026). Antes havia
+// um ID fixo por Mega; em 07/12/2026 as planilhas de novembro foram criadas e
+// as de outubro foram para a lixeira, mas o código seguia com os IDs velhos —
+// e SpreadsheetApp.openById abre arquivo NA LIXEIRA sem erro nenhum. Os 3
+// decks saíram com o financeiro de outubro. Agora: a planilha Google mais
+// recente (fora da lixeira) da pasta FINANCEIRO_PASTA_ID cujo nome contém o
+// trecho do Mega (FINANCEIRO_NOME). Todo mês basta subir o arquivo novo.
+//
+// FINANCEIRO_ID_FORCADO: só para emergência (ex.: forçar um arquivo de fora
+// da pasta). Vazio = busca pela pasta. Arquivo na lixeira é recusado.
+//
+// Se a pasta não puder ser lida, cai na aba antiga da planilha do Mega —
+// FINANCEIRO BRIDGE / METRO QUADRADO — e avisa no log. Em qualquer caso, a
+// TRAVA DO MÊS (_travaFinanceiro_) impede gerar o deck se a planilha não tiver
+// o "Real <Mês>/<aa>" do mês de referência.
+const FINANCEIRO_PASTA_ID = '1amED-uaKDQjTNkqCa28ICFQu9uBjl2Lz';   // 29 - Template Apresentações/02 - PLANILHAS DE APOIO
+const FINANCEIRO_NOME = { CURITIBA: 'curitiba', ITAJAI: 'itajai', ESTEIO: 'esteio' };
+const FINANCEIRO_ID_FORCADO = {};
+let _finArquivoCache = {};
+
+function _finNorm_(s) {
+  return String(s || '').toLowerCase().normalize('NFD')
+    .replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+// Devolve { id, nome, atualizado, candidatos: [nomes] } ou null.
+function _localizarFinanceiro_() {
+  const chave = _projetoAtivoChave;
+  if (_finArquivoCache[chave] !== undefined) return _finArquivoCache[chave];
+
+  let achado = null;
+  const forcado = FINANCEIRO_ID_FORCADO[chave];
+  if (forcado) {
+    const f = DriveApp.getFileById(forcado);
+    if (f.isTrashed()) throw new Error('Financeiro ' + chave + ': o arquivo forçado "' +
+      f.getName() + '" está NA LIXEIRA. Tire o ID de FINANCEIRO_ID_FORCADO ou restaure o arquivo.');
+    achado = { id: forcado, nome: f.getName(), atualizado: f.getLastUpdated(), candidatos: [f.getName()] };
+  } else {
+    const trecho = FINANCEIRO_NOME[chave];
+    const it = DriveApp.getFolderById(FINANCEIRO_PASTA_ID).getFilesByType(MimeType.GOOGLE_SHEETS);
+    const lista = [];
+    while (it.hasNext()) {
+      const f = it.next();
+      if (f.isTrashed()) continue;
+      if (_finNorm_(f.getName()).indexOf(trecho) < 0) continue;
+      lista.push({ id: f.getId(), nome: f.getName(), atualizado: f.getLastUpdated() });
+    }
+    lista.sort((a, b) => b.atualizado - a.atualizado);
+    if (lista.length) {
+      achado = lista[0];
+      achado.candidatos = lista.map(x => x.nome);
+      if (lista.length > 1) {
+        Logger.log('⚠ Financeiro ' + chave + ': ' + lista.length + ' planilhas com "' + trecho +
+          '" na pasta (' + achado.candidatos.join(' | ') + '). Usando a mais recente: "' + achado.nome +
+          '". Renomeie as outras para "PODE EXCLUIR - …" e tire da pasta.');
+      }
+    }
+  }
+  _finArquivoCache[chave] = achado;
+  if (achado) Logger.log('▸ Financeiro ' + chave + ': "' + achado.nome + '" (' + achado.id + ')');
+  return achado;
+}
 
 // abaLegada: 'FINANCEIRO BRIDGE' ou 'METRO QUADRADO' (a aba que a planilha
 // do Mega usava para o mesmo dado). Devolve a Sheet ou null.
 function getAbaFinanceiro_(abaLegada) {
-  const id = FINANCEIRO_IDS[_projetoAtivoChave];
-  if (id) {
-    try {
-      const sheet = SpreadsheetApp.openById(id).getSheets()[0];
+  try {
+    const arq = _localizarFinanceiro_();
+    if (arq) {
+      const sheet = SpreadsheetApp.openById(arq.id).getSheets()[0];
       if (sheet) return sheet;
-    } catch (e) {
-      Logger.log('⚠ Financeiro: não abriu a planilha ' + id + ' (' + e.message +
-                 ') — usando a aba "' + abaLegada + '" da planilha do Mega.');
+    } else {
+      Logger.log('⚠ Financeiro: nenhuma planilha com "' + FINANCEIRO_NOME[_projetoAtivoChave] +
+                 '" na pasta de apoio — usando a aba "' + abaLegada + '" da planilha do Mega.');
     }
+  } catch (e) {
+    Logger.log('⚠ Financeiro: ' + e.message + ' — usando a aba "' + abaLegada + '" da planilha do Mega.');
   }
   return SpreadsheetApp.openById(getSpreadsheetIdAtivo()).getSheetByName(abaLegada);
+}
+
+// TRAVA DO MÊS: a planilha do financeiro tem que ter a coluna "Real <Mês>/<aa>"
+// do mês de referência (B1 da DADOS) com algum valor. Devolve
+// { ok, msg, arquivo }. Pega: planilha de outro mês, export feito antes do
+// fechamento (coluna ainda "Ritmo Nov/26"), coluna real toda zerada.
+function conferirFinanceiroDoMes_() {
+  const ref = obterMesReferencia_();
+  const alvo = 'real ' + ref.siglaAno.toLowerCase();          // "real nov/26"
+  const alvoRitmo = 'ritmo ' + ref.siglaAno.toLowerCase();
+  const arq = (() => { try { return _localizarFinanceiro_(); } catch (e) { return null; } })();
+  const nomeArq = arq ? '"' + arq.nome + '"' : 'aba antiga da planilha do Mega';
+  const sheet = getAbaFinanceiro_('FINANCEIRO BRIDGE');
+  if (!sheet) return { ok: false, arquivo: nomeArq,
+    msg: 'não achei a planilha do financeiro (nem na pasta de apoio, nem a aba FINANCEIRO BRIDGE).' };
+
+  const disp = sheet.getDataRange().getDisplayValues();
+  const vals = sheet.getDataRange().getValues();
+  let linCab = -1, col = -1, temRitmo = false;
+  for (let r = 0; r < Math.min(6, disp.length) && col < 0; r++) {
+    for (let c = 0; c < disp[r].length; c++) {
+      const t = _finNorm_(disp[r][c]).replace(/\s*\/\s*/g, '/');
+      if (t === alvo) { linCab = r; col = c; break; }
+      if (t === alvoRitmo) temRitmo = true;
+    }
+  }
+  if (col < 0) {
+    return { ok: false, arquivo: nomeArq, msg: temRitmo
+      ? 'a planilha ' + nomeArq + ' ainda tem "Ritmo ' + ref.siglaAno + '" (o real de ' + ref.curto +
+        ' não foi lançado). Peça o export fechado à controladoria.'
+      : 'a planilha ' + nomeArq + ' não tem a coluna "Real ' + ref.siglaAno + '". É de outro mês? ' +
+        'Suba o export de ' + ref.curto + ' na pasta 02 - PLANILHAS DE APOIO.' };
+  }
+  let algum = false;
+  for (let r = linCab + 1; r < vals.length && !algum; r++) {
+    if (_finValor_(vals[r][col]) !== 0) algum = true;
+  }
+  if (!algum) return { ok: false, arquivo: nomeArq,
+    msg: 'a coluna "Real ' + ref.siglaAno + '" da planilha ' + nomeArq + ' está toda zerada.' };
+  return { ok: true, arquivo: nomeArq, msg: 'Real ' + ref.siglaAno + ' encontrado em ' + nomeArq + '.' };
+}
+
+// Chamada no início da geração: PARA a execução (erro vermelho no editor)
+// antes de apagar ou desenhar qualquer slide.
+function _travaFinanceiro_() {
+  const r = conferirFinanceiroDoMes_();
+  if (r.ok) { Logger.log('✓ Financeiro: ' + r.msg); return; }
+  const msg = 'FINANCEIRO ' + getProjetoAtivo().nome.toUpperCase() + ': ' + r.msg +
+              ' Deck NÃO gerado (nada foi apagado).';
+  Logger.log('✗ ' + msg);
+  throw new Error(msg);
 }
 
 // Valor de célula do financeiro → DESPESA (positivo = gasto). As planilhas
