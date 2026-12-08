@@ -35,6 +35,7 @@ function onOpen() {
     // Um deck só: tudo é gerado no deck fixo (DECK_PROPRIEDADES_ID). A cópia do
     // mês é feita à mão pelo Guilherme depois de gerar (decisão de 16/11/2026).
     .addItem('▶ Gerar Apresentação Completa', 'gerarApresentacaoPropriedades')
+    .addItem('🔍 Conferir mês e financeiro (antes de gerar)', 'conferirMesPropriedades')
     .addItem('📊 Gerar / Atualizar Dashboard', 'gerarSoDashboard')
     .addItem('📋 Gerar Só Tabelas (Obras + Contratações)', 'gerarTabelasPropriedades')
     .addSeparator()
@@ -106,6 +107,7 @@ const _PROP_DEPENDENCIAS_ = [
   ['22_Slide_Pendencias.gs',        ['gerarSlidePendenciasVistorias', '_pendDesenhar_', 'diagnosticarVistorias', '_pendCartao_', '_pendVariacao_', '_pendNum_']],
   ['24_OrdemDeck.gs',              ['ordenarDeck', '_estruturaDeck_', '_ordemRank_']],
   ['23_Slide_Fotos.gs',             ['gerarSlidesFotos', '_fotosSecao_', '_fotosNome_', 'gerarSoFotos']],
+  ['07_SlidesAvulsos.gs',           ['gerarTabelasPropriedades', 'gerarSoCapas', 'gerarSoDashboard', 'gerarSoMetas']],
   ['06_ImportarControladoria.gs',   ['importarExportControladoria', '_importarControladoria_', '_controladoriaLer_']],
 ];
 
@@ -134,15 +136,111 @@ function _propConferirProjeto_() {
   return false;
 }
 
-// Ponto de entrada avulso, para conferir sem gerar nada.
+// Confere se todos os arquivos estão no editor, sem gerar nada.
 function diagnosticarArquivos() {
   if (_propConferirProjeto_()) Logger.log('✓ Todos os arquivos esperados estão no editor.');
 }
 
-function gerarApresentacaoPropriedades() {
-  // Antes de qualquer coisa: o editor tem todos os arquivos? (lição 6)
-  if (!_propConferirProjeto_()) return;
+// ==========================================
+// PONTOS DE ENTRADA DO MÊS (os únicos que se usa todo mês)
+// ==========================================
+// O mês é o CONFIG!B1 da PLANILHA PROPRIEDADES. Em 08/12/2026 o deck saiu com
+// OUTUBRO porque ninguém trocou o B1 — e nada avisou. Por isso a TRAVA:
+// antes de apagar qualquer slide, confere (1) se o B1 é o mês anterior ao de
+// hoje e (2) se o export da controladoria já trouxe o realizado desse mês.
+// Falhou = erro vermelho e o deck fica como estava.
 
+/** ▶ Todo mês: gera o deck inteiro no deck fixo (com a trava do mês). */
+function gerarApresentacaoPropriedades() {
+  if (!_propConferirProjeto_()) return;
+  _travaMesPropriedades_(true);
+  return _gerarApresentacaoCompleta_();
+}
+
+/** Só para REGERAR um mês antigo de propósito: usa o CONFIG!B1 sem comparar com o calendário (o realizado do mês continua exigido). */
+function gerarApresentacaoMesDoConfig() {
+  if (!_propConferirProjeto_()) return;
+  _travaMesPropriedades_(false);
+  return _gerarApresentacaoCompleta_();
+}
+
+/** Confere o mês e o financeiro sem gerar nada (rodar antes de gerar). */
+function conferirMesPropriedades() {
+  const r = _conferirMesPropriedades_(true);
+  r.itens.forEach(t => Logger.log(t));
+  Logger.log(r.ok ? '✓ Pode gerar ' + r.ref.nome + '/' + r.ref.ano + '.'
+                  : '✗ Ainda não: corrija o que está com ✗ acima.');
+  return r.ok;
+}
+
+// Devolve { ok, ref, itens: [linhas do log] } — sem lançar, para o
+// conferirMesPropriedades mostrar tudo de uma vez.
+function _conferirMesPropriedades_(comCalendario) {
+  const NOMES = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
+                 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
+  const ref = obterMesReferencia_();
+  const itens = [];
+  let ok = true;
+
+  // 1) O mês veio mesmo do CONFIG!B1 (e não da reserva/calendário)?
+  if (ref.fonte !== 'CONFIG!B1') {
+    ok = false;
+    itens.push('✗ CONFIG!B1 da PLANILHA PROPRIEDADES não tem um mês legível (usando ' + ref.fonte + ').');
+  }
+
+  // 2) É o mês anterior ao de hoje? (horário de Brasília)
+  if (comCalendario) {
+    const hoje = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM').split('-').map(Number);
+    let anoEsp = hoje[0], idxEsp = hoje[1] - 2;          // mês anterior, 0-based
+    if (idxEsp < 0) { idxEsp = 11; anoEsp--; }
+    if (ref.index !== idxEsp || ref.ano !== anoEsp) {
+      ok = false;
+      itens.push('✗ CONFIG!B1 está ' + ref.nome + '/' + ref.ano + ', mas o mês a apresentar agora é ' +
+                 NOMES[idxEsp] + '/' + anoEsp + '. Troque o B1 (ou, para regerar um mês antigo de ' +
+                 'propósito, use gerarApresentacaoMesDoConfig).');
+    } else {
+      itens.push('✓ Mês: ' + ref.nome + '/' + ref.ano + ' (CONFIG!B1 = mês anterior ao de hoje).');
+    }
+  } else {
+    itens.push('• Mês: ' + ref.nome + '/' + ref.ano + ' (CONFIG!B1, sem comparar com o calendário).');
+  }
+
+  // 3) O export da controladoria já trouxe o REALIZADO do mês? Linha 06
+  //    (Despesas Operacionais) da aba RITMO, coluna Realizado do mês.
+  let realMes = null, erroLeitura = '';
+  try {
+    const mapa = _dreLerAba_(DRE_PROP_ABA_RITMO);
+    const raiz = mapa && (mapa['06'] || mapa['6']);
+    realMes = raiz ? raiz[2 * ref.index + 1] : null;
+  } catch (e) {
+    erroLeitura = e.message;
+  }
+  if (erroLeitura) {
+    ok = false;
+    itens.push('✗ Financeiro: não consegui ler a aba ' + DRE_PROP_ABA_RITMO + ' (' + erroLeitura + ').');
+  } else if (realMes == null || realMes === 0 || isNaN(realMes)) {
+    ok = false;
+    itens.push('✗ Financeiro: a aba ' + DRE_PROP_ABA_RITMO + ' não tem o realizado de ' + ref.nome +
+               ' (linha 06). Salve o Propriedades-<Mês>-<Ano>.csv na pasta da PLANILHA PROPRIEDADES ' +
+               'e rode 📥 Importar export da controladoria (CSV).');
+  } else {
+    itens.push('✓ Financeiro: realizado de ' + ref.nome + ' na aba ' + DRE_PROP_ABA_RITMO +
+               ' (Despesas Operacionais ' + _milhar_(Math.abs(realMes)) + ').');
+  }
+
+  return { ok: ok, ref: ref, itens: itens };
+}
+
+function _travaMesPropriedades_(comCalendario) {
+  const r = _conferirMesPropriedades_(comCalendario);
+  r.itens.forEach(t => Logger.log(t));
+  if (!r.ok) {
+    throw new Error('Deck NÃO gerado (nada foi apagado): ' +
+                    r.itens.filter(t => t.indexOf('✗') === 0).map(t => t.slice(2)).join(' | '));
+  }
+}
+
+function _gerarApresentacaoCompleta_() {
   Logger.log('▶ Apresentação Mensal de Propriedades — portfólio');
 
   // A ORDEM DO DECK não é a destes passos: é a de _estruturaDeck_()
@@ -186,45 +284,6 @@ function gerarApresentacaoPropriedades() {
 // retirarSlidesRetiradosDoDeckDoMes, gerarCapasNoDeckDoMes, ordenarDeckDoMes) e os
 // apelidos gerarTodosOsSlides / rodarTodosOsSlides: deixavam o deck fixo com meses
 // misturados e poluíam o seletor de funções.
-
-// Só as tabelas, para reprocessar sem mexer no resto do deck. Cada bloco
-// substitui apenas os próprios slides (tag na nota), então rodar este ou o
-// completo dá no mesmo para essas duas seções.
-function gerarTabelasPropriedades() {
-  Logger.log('▶ Tabelas de Propriedades (portfólio)');
-  return _rodarPassos_([
-    { nome: 'Recebimento de Obras', fn: gerarSlideRecebimentoObras },
-    { nome: 'Gestão de Contratações', fn: gerarSlideContratacoes }
-  ]);
-}
-
-// ==========================================
-// PONTOS DE ENTRADA — SLIDES AVULSOS
-// ==========================================
-function gerarSoCapas() {
-  return _rodarPassos_([
-    { nome: 'Capa',           fn: gerarSlideCapa },
-    { nome: 'Capas de Seção', fn: gerarCapasSecoes },
-    { nome: 'Encerramento',   fn: gerarSlideEncerramento }
-  ]);
-}
-function gerarSoDashboard()           { return _rodarPassos_([{ nome: 'Dashboard Operacional',          fn: gerarSlideIndicadoresGerais }]); }
-function gerarSoPreventivas()         { return _rodarPassos_([{ nome: 'Preventivas',                   fn: gerarSlidePreventivas }]); }
-function gerarSoCorretivas()          { return _rodarPassos_([{ nome: 'Corretivas',                    fn: gerarSlideCorretivas }]); }
-function gerarSoBacklog()             { return _rodarPassos_([{ nome: 'Backlog',                       fn: gerarSlideBacklog }]); }
-function gerarSoBacklogEmergencial()  { return _rodarPassos_([{ nome: 'Backlog Emergencial - Detalhe', fn: gerarSlideBacklogEmergencialDetalhe }]); }
-function gerarSoChamadosPendentes()   { return _rodarPassos_([{ nome: 'Chamados Pendentes (Backlog)',  fn: gerarSlideChamadosPendentes }]); }
-function gerarSoBacklogClientes()     { return _rodarPassos_([{ nome: 'Backlog de Clientes',           fn: gerarSlideBacklogClientesProperties }]); }
-function gerarSoRecebimentoObras()    { return _rodarPassos_([{ nome: 'Recebimento de Obras',          fn: gerarSlideRecebimentoObras }]); }
-function gerarSoContratacoes()        { return _rodarPassos_([{ nome: 'Gestão de Contratações',        fn: gerarSlideContratacoes }]); }
-function gerarSoTorreManutencao()     { return _rodarPassos_([{ nome: 'Torre de Manutenção',           fn: gerarSlideTorreManutencao }]); }
-function gerarSoPendencias()          { return _rodarPassos_([{ nome: 'Monitoramento de Pendências',   fn: gerarSlidePendenciasVistorias }]); }
-function gerarSoDREPropriedades()     { return _rodarPassos_([{ nome: 'DRE de Propriedades',            fn: gerarSlideDREPropriedades }]); }
-function gerarSoDREManutencao()       { return _rodarPassos_([{ nome: 'DRE de Manutenção',              fn: gerarSlideDREManutencao }]); }
-function gerarSoBridgeManutencao()    { return _rodarPassos_([{ nome: 'Bridge de Manutenção (Tabela)',  fn: gerarSlideBridgeManutencao }]); }
-function gerarSoBridgeGrafico()       { return _rodarPassos_([{ nome: 'Bridge de Manutenção (Gráfico)', fn: gerarSlideBridgeManutencaoGrafico }]); }
-function gerarSoMetas()               { return _rodarPassos_([{ nome: 'Farol de Metas',                 fn: gerarSlidesMetas }]); }
-
 
 // Roda cada passo isolado: slide que falha registra o erro e não derruba os
 // outros — um deck parcial é mais útil que um deck que não abriu.

@@ -13,7 +13,9 @@ ou execute uma das funções de `00_Main.gs`:
 
 | Função | O que faz |
 |---|---|
-| `gerarApresentacaoPropriedades()` | Gera a apresentação completa — 15 slides, na ordem dos arquivos `10_`–`20_` |
+| `gerarApresentacaoPropriedades()` | **Todo mês.** Gera a apresentação completa no deck fixo, **com a trava do mês** (abaixo) |
+| `conferirMesPropriedades()` | Roda a trava sem gerar nada: mostra o mês do CONFIG!B1 e se o financeiro do mês já foi importado |
+| `gerarApresentacaoMesDoConfig()` | Só para regerar um mês ANTIGO de propósito: usa o CONFIG!B1 sem comparar com o calendário (o realizado do mês continua exigido) |
 | `gerarSoDashboard()` | Gera/atualiza apenas o **Dashboard Operacional** (4 quadrantes) |
 | `gerarTabelasPropriedades()` | Gera/atualiza apenas as tabelas (**Recebimento de Obras** e **Gestão de Contratações**) |
 | `gerarSoPreventivas()` / `gerarSoCorretivas()` | Gera apenas o slide correspondente |
@@ -26,6 +28,20 @@ ou execute uma das funções de `00_Main.gs`:
 | `diagnosticarVistorias()` | Confere o token do VistoriaPro e mostra os indicadores do mês |
 
 **Mês do deck** = célula B1 da aba CONFIG da PLANILHA PROPRIEDADES (não o calendário).
+
+**Trava do mês (08/12/2026).** O deck de nov/26 saiu com OUTUBRO porque o B1 não foi
+trocado e nada avisou. Agora `gerarApresentacaoPropriedades()`, antes de apagar qualquer
+slide, exige: (1) CONFIG!B1 com um mês legível; (2) esse mês = o mês anterior ao de hoje
+(horário de Brasília); (3) a aba `RITMO 2026 - PROPRIEDADES`, linha `06`, com o realizado do
+mês (= o CSV da controladoria já importado). Falhou = erro vermelho "Deck NÃO gerado (nada
+foi apagado)" com o motivo e o que fazer. Teste: `teste_trava_mes.js`.
+
+**Seletor de funções enxuto (08/12/2026).** O seletor do editor lista só as funções do
+arquivo aberto. No `00_Main.gs` ficam só `gerarApresentacaoPropriedades`,
+`conferirMesPropriedades`, `gerarApresentacaoMesDoConfig`, `diagnosticarArquivos` (e o
+`onOpen`, obrigatório). Os `gerarSo…` e `gerarTabelasPropriedades` foram para
+`07_SlidesAvulsos.gs` (abrir esse arquivo para vê-los; continuam no menu ⚡ Slide Avulso).
+Eles não passam pela trava.
 
 **Deck fixo + cópia à mão, igual aos Megas (16/11/2026; organizado em 08/12/2026).**
 Tudo é gerado sempre no deck fixo **`Propriedades - Apresentação 2026`**
