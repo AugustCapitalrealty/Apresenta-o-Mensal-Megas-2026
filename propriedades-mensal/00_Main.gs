@@ -32,7 +32,6 @@ function onOpen() {
   if (!ui) return;
 
   ui.createMenu('🏢 Propriedades 2026')
-    .addItem('▶ Gerar Todos os Slides', 'gerarTodosOsSlides')
     // Um deck só: tudo é gerado no deck fixo (DECK_PROPRIEDADES_ID). A cópia do
     // mês é feita à mão pelo Guilherme depois de gerar (decisão de 16/11/2026).
     .addItem('▶ Gerar Apresentação Completa', 'gerarApresentacaoPropriedades')
@@ -103,9 +102,9 @@ const _PROP_DEPENDENCIAS_ = [
   ['18_Slide_TorreManutencao.gs',   ['gerarSlideTorreManutencao']],
   ['19_Slide_DREBridge.gs',         ['gerarSlideDREPropriedades', 'gerarSlideDREManutencao', 'gerarSlideBridgeManutencao', 'gerarSlideBridgeManutencaoGrafico', '_drePosicionarNaSecao_', '_dreFalha_']],
   ['20_Slide_Metas.gs',             ['gerarSlidesMetas', '_metaResolver_']],
-  ['21_Slide_Capas.gs',             ['gerarCapasSecoes', 'gerarSlideEncerramento', '_capaImagem_', '_capaTagSecao_', '_capasAcharSecao_', '_capasIndice_', 'gerarCapasNoDeckDoMes', '_capaFeitaAMao_', '_capasDeckDoMes_']],
+  ['21_Slide_Capas.gs',             ['gerarCapasSecoes', 'gerarSlideEncerramento', '_capaImagem_', '_capaTagSecao_', '_capasAcharSecao_', '_capasIndice_', '_capaFeitaAMao_']],
   ['22_Slide_Pendencias.gs',        ['gerarSlidePendenciasVistorias', '_pendDesenhar_', 'diagnosticarVistorias', '_pendCartao_', '_pendVariacao_', '_pendNum_']],
-  ['24_OrdemDeck.gs',              ['ordenarDeck', '_estruturaDeck_', '_ordemRank_', 'ordenarDeckDoMes']],
+  ['24_OrdemDeck.gs',              ['ordenarDeck', '_estruturaDeck_', '_ordemRank_']],
   ['23_Slide_Fotos.gs',             ['gerarSlidesFotos', '_fotosSecao_', '_fotosNome_', 'gerarSoFotos']],
   ['06_ImportarControladoria.gs',   ['importarExportControladoria', '_importarControladoria_', '_controladoriaLer_']],
 ];
@@ -180,54 +179,13 @@ function gerarApresentacaoPropriedades() {
   return _rodarPassos_(passos);
 }
 
-/**
- * PONTO DE ENTRADA: Gera todos os slides da Apresentação Mensal de Propriedades.
- */
-// APOSENTADO em 16/11/2026 (fora do menu): o fluxo agora é gerar SEMPRE no deck
-// fixo (gerarApresentacaoPropriedades) e o Guilherme faz a cópia do mês à mão.
-// Gerar direto na cópia deixou o deck fixo com meses misturados (Análise de
-// Projetos de setembro ao lado de Contratações de outubro). Mantida só porque os
-// testes cobrem; não usar.
-//
-// A cópia do mês ("APRESENTAÇÃO PROPRIEDADES - <MÊS>/<ANO>", na pasta do
-// modelo) era a que ia para a diretoria. Gera nela, trocando cada slide
-// automático no mesmo lugar (_passoNoLugar_); Destaques, fotos de serviços e
-// os outros slides feitos à mão não têm tag e não são tocados.
-function gerarApresentacaoNoDeckDoMes() {
-  const ref = obterMesReferencia_();
-  const arq = _capasDeckDoMes_(ref);
-  if (!arq) {
-    Logger.log('✗ Não achei "APRESENTAÇÃO PROPRIEDADES - ' + ref.nome + '/' + ref.ano +
-               '" na pasta do deck modelo — nada alterado. Confira o nome da cópia e o CONFIG!B1.');
-    return ['Deck do mês não encontrado'];
-  }
-  Logger.log('▶ Deck do mês: ' + arq.getName());
-  _deckAlvoId_ = arq.getId();
-  try { return gerarApresentacaoPropriedades(); } finally { _deckAlvoId_ = ''; }
-}
-
-// Tira da cópia do mês os slides retirados em 10/11/2026 (Demora Crônica e as duas
-// Torres de Manutenção), sem regerar o resto.
-function retirarSlidesRetiradosDoDeckDoMes() {
-  const arq = _capasDeckDoMes_(obterMesReferencia_());
-  if (!arq) { Logger.log('✗ Deck do mês não encontrado — nada alterado.'); return; }
-  _deckAlvoId_ = arq.getId();
-  try {
-    const antes = getDeckMensal_().getSlides().length;
-    _slideLimpar_(getDeckMensal_(), TAG_DEMORA_CRONICA);
-    _slideLimpar_(getDeckMensal_(), TAG_TORRE_MANUTENCAO);
-    Logger.log('✓ ' + arq.getName() + ': ' + (antes - getDeckMensal_().getSlides().length) + ' slide(s) removido(s) (Demora Crônica e Torre de Manutenção).');
-  } finally { _deckAlvoId_ = ''; }
-}
-
-function gerarTodosOsSlides() {
-  return gerarApresentacaoPropriedades();
-}
-
-function rodarTodosOsSlides() {
-  return gerarApresentacaoPropriedades();
-}
-
+// Deck fixo + cópia à mão, igual aos Megas (08/12/2026): gera SEMPRE no deck fixo
+// ("Propriedades - Apresentação 2026", DECK_PROPRIEDADES_ID) e o Guilherme copia
+// para 04 - Apresentação de resultados Megas/2026/PROPRIEDADES/. Saíram as funções
+// que geravam direto na cópia do mês (gerarApresentacaoNoDeckDoMes,
+// retirarSlidesRetiradosDoDeckDoMes, gerarCapasNoDeckDoMes, ordenarDeckDoMes) e os
+// apelidos gerarTodosOsSlides / rodarTodosOsSlides: deixavam o deck fixo com meses
+// misturados e poluíam o seletor de funções.
 
 // Só as tabelas, para reprocessar sem mexer no resto do deck. Cada bloco
 // substitui apenas os próprios slides (tag na nota), então rodar este ou o

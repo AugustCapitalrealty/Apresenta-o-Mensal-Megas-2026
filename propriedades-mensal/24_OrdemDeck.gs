@@ -101,11 +101,3 @@ function _ordemLimparSobras_() {
   _slideLimpar_(deck, _capaTagSecao_(6));
   _slideLimpar_(deck, _fotosTag_(6));
 }
-
-// Só reordena a cópia do mês, sem gerar nada.
-function ordenarDeckDoMes() {
-  const arq = _capasDeckDoMes_(obterMesReferencia_());
-  if (!arq) { Logger.log('✗ Deck do mês não encontrado — nada alterado.'); return; }
-  _deckAlvoId_ = arq.getId();
-  try { ordenarDeck(); } finally { _deckAlvoId_ = ''; }
-}

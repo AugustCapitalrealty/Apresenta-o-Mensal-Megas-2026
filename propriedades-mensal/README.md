@@ -27,10 +27,16 @@ ou execute uma das funções de `00_Main.gs`:
 
 **Mês do deck** = célula B1 da aba CONFIG da PLANILHA PROPRIEDADES (não o calendário).
 
-**Um deck só (16/11/2026).** Tudo é gerado sempre no deck fixo `DECK_PROPRIEDADES_ID`
-(menu **▶ Gerar Apresentação Completa**). A cópia do mês é feita **à mão** depois de
-gerar. Não existe mais geração direto na cópia: o fluxo antigo
-(`gerarApresentacaoNoDeckDoMes`, aposentado) deixou o deck fixo com meses misturados.
+**Deck fixo + cópia à mão, igual aos Megas (16/11/2026; organizado em 08/12/2026).**
+Tudo é gerado sempre no deck fixo **`Propriedades - Apresentação 2026`**
+(`DECK_PROPRIEDADES_ID`, em `29 - Template Apresentações/03 - APRESENTAÇÃO MENSAL - GERENCIAL/PROPRIEDADES/`),
+pelo menu **▶ Gerar Apresentação Completa** ou `gerarApresentacaoPropriedades()`. Depois o
+Guilherme copia para `04 - Apresentação de resultados Megas/2026/PROPRIEDADES/` como
+`PROPRIEDADES - RESULTADOS MM AAAA` (o do mês anterior vai para `NN - MÊS/`), e é a cópia que
+é trabalhada e enviada. As funções que geravam direto na cópia (`gerarApresentacaoNoDeckDoMes`,
+`gerarCapasNoDeckDoMes`, `ordenarDeckDoMes`, `retirarSlidesRetiradosDoDeckDoMes`) e os apelidos
+`gerarTodosOsSlides`/`rodarTodosOsSlides` foram retiradas em 08/12/2026: deixavam o deck fixo
+com meses misturados.
 
 **16/10/2026:**
 - **Realizado do mês ainda zerado na PLANILHA PROPRIEDADES** → `_dreCompletarComReal_` (05_DadosSlides.gs) completa

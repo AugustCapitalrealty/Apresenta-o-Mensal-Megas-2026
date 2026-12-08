@@ -1,5 +1,5 @@
 // node teste_deck_do_mes.js — a troca NO MESMO LUGAR do _rodarPassos_ (00_Main.gs)
-// e a busca da cópia do mês com o prefixo "NN - " (21_Slide_Capas.gs).
+// e a limpeza por tag.
 const fs = require('fs');
 const path = require('path');
 const DIR = __dirname;
@@ -72,23 +72,11 @@ montar();
 const r = _rodarPassos_([{ nome: 'Quebra', fn: () => { throw new Error('x'); } }]);
 checa(r.length === 1 && slides.length === 10, 'passo com erro: deck intacto, erro devolvido');
 
-console.log('\n== Cópia do mês com prefixo ==');
-const arquivos = [
-  { id: 'MODELO', nome: '# - Apresentação Propriedades Inicial' },
-  { id: 'SET', nome: '08 - APRESENTAÇÃO PROPRIEDADES - SETEMBRO/2026' },
-  { id: 'OUT', nome: ' 10 - APRESENTAÇÃO PROPRIEDADES - OUTUBRO/2026' }
-];
-DECK_PROPRIEDADES_ID = 'MODELO';
-global.DriveApp = { getFileById: () => ({ getParents: () => {
-  let foi = false;
-  return { hasNext: () => !foi, next: () => { foi = true; return { getFilesByType: () => {
-    let i = 0;
-    return { hasNext: () => i < arquivos.length, next: () => { const a = arquivos[i++]; return { getId: () => a.id, getName: () => a.nome }; } };
-  } }; } };
-} }) };
-checa((_capasDeckDoMes_({ nome: 'OUTUBRO', ano: 2026 }) || { getId: () => null }).getId() === 'OUT', 'acha " 10 - … OUTUBRO/2026"');
-checa((_capasDeckDoMes_({ nome: 'SETEMBRO', ano: 2026 }) || { getId: () => null }).getId() === 'SET', 'acha "08 - … SETEMBRO/2026"');
-checa(_capasDeckDoMes_({ nome: 'NOVEMBRO', ano: 2026 }) === null, 'mês sem cópia → null (não cai no modelo)');
+// Gerar direto na cópia do mês foi retirado em 08/12/2026: gera sempre no deck
+// fixo e a cópia é feita à mão (igual aos Megas).
+console.log('\n== Fluxo "gerar na cópia do mês" retirado ==');
+['gerarApresentacaoNoDeckDoMes', 'retirarSlidesRetiradosDoDeckDoMes', 'gerarCapasNoDeckDoMes', 'ordenarDeckDoMes', '_capasDeckDoMes_']
+  .forEach(n => checa(typeof globalThis[n] === 'undefined', n + ' não existe mais'));
 
 console.log('\n== Limpeza por tag não apaga cópia feita à mão (10/11/2026) ==');
 {

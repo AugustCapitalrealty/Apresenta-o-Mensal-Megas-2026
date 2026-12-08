@@ -301,8 +301,9 @@ console.log('\n== Bridge de Manutenção & Execução Geral ==');
   checa(brgTab.some(s => /MANUTENÇÃO/i.test(s.txt)), 'Bridge (tabela) traz "MANUTENÇÃO" explicitamente');
   checa(brgGra.some(s => /MANUTENÇÃO/i.test(s.txt)), 'Bridge (gráfico) traz "MANUTENÇÃO" explicitamente');
 
-  checa(typeof gerarTodosOsSlides === 'function', 'função gerarTodosOsSlides existe');
-  checa(typeof rodarTodosOsSlides === 'function', 'função rodarTodosOsSlides existe');
+  checa(typeof gerarApresentacaoPropriedades === 'function', 'função gerarApresentacaoPropriedades existe');
+  // Apelidos retirados em 08/12/2026 (poluíam o seletor de funções do editor).
+  checa(typeof gerarTodosOsSlides === 'undefined' && typeof rodarTodosOsSlides === 'undefined', 'apelidos gerarTodosOsSlides/rodarTodosOsSlides retirados');
 }
 
 // ── 5. O Farol de Metas saiu na grade de Facilities ─────────────────────

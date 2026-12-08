@@ -117,9 +117,9 @@ const PEND_NOMES_IMOVEL = {
 // https://docs.google.com/presentation/d/1hU2a_7dms3fQV6bLBcVWIrNgmoE_ePg2aq-oUf9MNLY/edit
 const DECK_PROPRIEDADES_ID = '1hU2a_7dms3fQV6bLBcVWIrNgmoE_ePg2aq-oUf9MNLY';
 
-// Deck alvo da execução em curso. Vazio = o modelo acima. gerarCapasNoDeckDoMes()
-// (21_Slide_Capas.gs) e gerarApresentacaoNoDeckDoMes() (00_Main.gs) apontam para a
-// cópia do mês, e só enquanto rodam.
+// Deck alvo da execução em curso. Vazio = o deck fixo acima (o normal). Ficou só
+// para os testes poderem apontar outro deck; nada do pipeline o preenche desde
+// 08/12/2026 (ver 00_Main.gs).
 let _deckAlvoId_ = '';
 
 // UM objeto Presentation por deck, na execução inteira. Abrir de novo a cada
