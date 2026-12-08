@@ -92,6 +92,24 @@ function _desenharListaServicos(slide, x, y, w, h, dadosGerais) {
   // Painel padrão do design system (01_Config.gs) — tema vermelho (desvios de SLA)
   criarCardPainel(slide, x, y, w, h, null, CORES.cardRed);
 
+  // Com a lista de checklists abertos (só a BD-PREVENTIVAS traz), o card se
+  // divide em duas metades: SLA à esquerda, não fechados à direita
+  // (rascunho aprovado pelo Guilherme em 08/12/2026). Sem ela (reserva da aba
+  // digitada), fica o card de SLA inteiro, como antes.
+  if (Array.isArray(dadosGerais.naoFechados)) {
+    const meio = w / 2;
+    _secaoListaPreventiva_(slide, x, y, meio, h,
+      'SERVIÇOS QUE NÃO CUMPRIRAM O SLA', counts || {},
+      dadosGerais.servicosForaSla || [], 'Nenhum desvio registrado.');
+    const div = slide.insertShape(SlidesApp.ShapeType.RECTANGLE, x + meio, y + 10, 1, h - 20);
+    div.getFill().setSolidFill('#F1F5F9'); div.getBorder().setTransparent();
+    _secaoListaPreventiva_(slide, x + meio, y, meio, h,
+      'CHECKLISTS NÃO FECHADOS (' + (dadosGerais.totalNaoFechados || 0) + ')',
+      dadosGerais.countsNaoFechados || {},
+      dadosGerais.naoFechados, 'Todos os checklists fechados.');
+    return;
+  }
+
   const headerH = 30;
   const titleTxt = slide.insertShape(SlidesApp.ShapeType.TEXT_BOX, x + 15, y + 5, w - 250, 25);
   titleTxt.getText().setText('RELAÇÃO DE SERVIÇOS QUE NÃO CUMPRIRAM O SLA').getTextStyle()
@@ -132,10 +150,65 @@ function _desenharListaServicos(slide, x, y, w, h, dadosGerais) {
   }
 }
 
+// Uma metade do card inferior: título, chips Facilities/Terceiros e a lista
+// em uma coluna. Cada item ocupa UMA linha (cortado com "…" se for longo),
+// assim dá para saber quantos cabem; o que sobra vira "+N outros".
+function _secaoListaPreventiva_(slide, sx, y, sw, h, titulo, counts, itens, msgVazio) {
+  const padX = 15;
+  _gUmaLinha_(slide, sx + padX, y + 5, sw - padX * 2, 22, titulo,
+    { fs: 10, bold: true, cor: CORES.cardRed, fonte: 'Montserrat', align: 'L', folga: 4 });
+
+  [
+    { txt: 'Facilities: ' + (counts.facilities || 0), cor: CORES.lightBlue,  dx: 0 },
+    { txt: 'Terceiros: '  + (counts.terceiros  || 0), cor: CORES.textOrange, dx: 108 }
+  ].forEach(c => {
+    const cx = sx + padX + c.dx;
+    const dot = slide.insertShape(SlidesApp.ShapeType.ELLIPSE, cx, y + 33, 7, 7);
+    dot.getFill().setSolidFill(c.cor); dot.getBorder().setTransparent();
+    _gUmaLinha_(slide, cx + 9, y + 27, 90, 18, c.txt,
+      { fs: 8.5, bold: true, cor: c.cor, fonte: 'Montserrat', align: 'L', folga: 4 });
+  });
+
+  const listY = y + 50, listH = h - 58, listW = sw - padX * 2;
+  if (!itens.length) {
+    _gUmaLinha_(slide, sx, listY + listH / 2 - 15, sw, 30, msgVazio,
+      { fs: 11, bold: true, italic: true, cor: CORES.cardGreen, fonte: 'Montserrat' });
+    return;
+  }
+
+  const FS = 9, ESPAC = 130;
+  const alturaLinha = FS * 1.2 * ESPAC / 100;
+  const maxLinhas = Math.max(1, Math.floor((listH - 4) / alturaLinha));
+  let mostrar = itens;
+  let resto = 0;
+  if (itens.length > maxLinhas) {
+    mostrar = itens.slice(0, maxLinhas - 1);
+    resto = itens.length - mostrar.length;
+  }
+
+  // Corta pela largura medida (bullet incluído), não por nº fixo de letras.
+  const util = listW - _G_RECUO_TEXTBOX - 4;
+  const caber = t => {
+    if (_gLarguraTexto_('• ' + t, FS, 'Montserrat', true) <= util) return t;
+    let s = t;
+    while (s.length > 1 && _gLarguraTexto_('• ' + s + '…', FS, 'Montserrat', true) > util) s = s.slice(0, -1);
+    return s.replace(/\s+$/, '') + '…';
+  };
+
+  const linhas = mostrar.map(it => ({ text: caber(it.text), type: it.type }));
+  if (resto > 0) linhas.push({ text: '+' + resto + ' outros', type: 'MAIS' });
+  _colunaTexto(slide, sx + padX, listY, listW, listH, linhas);
+}
+
 function _colunaTexto(slide, x, y, w, h, items) {
   const box = slide.insertShape(SlidesApp.ShapeType.TEXT_BOX, x, y, w, h);
   const textRange = box.getText(); textRange.setText('');
   items.forEach(item => {
+    if (item.type === 'MAIS') {   // "+N outros": cinza, sem bullet
+      textRange.appendText(item.text + '\n').getTextStyle()
+        .setFontSize(8.5).setFontFamily('Montserrat').setBold(true).setItalic(true).setForegroundColor(CORES.textGray);
+      return;
+    }
     const bullet = textRange.appendText('• ');
     bullet.getTextStyle().setForegroundColor(CORES.textGray).setFontSize(9).setBold(true);
     const textPart = textRange.appendText(item.text + '\n');

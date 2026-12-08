@@ -1345,7 +1345,11 @@ function _contarPreventivasBD_(itens, ano, index) {
   const c = {
     mPrevistas: 0, mRealizadas: 0, mCumpridos: 0, mNaoCumpridos: 0,
     aPrevistas: 0, aRealizadas: 0, aCumpridos: 0, aNaoCumpridos: 0,
-    foraSla: [], counts: { facilities: 0, terceiros: 0 }
+    foraSla: [], counts: { facilities: 0, terceiros: 0 },
+    // Agendadas no mês e não fechadas. Não entram no SLA (sem classificação
+    // ainda), então um mês com 100% de SLA pode ter checklist aberto — por
+    // isso o slide lista estes à parte (Guilherme, 08/12/2026).
+    abertas: [], countsAbertas: { facilities: 0, terceiros: 0 }
   };
 
   itens.forEach(it => {
@@ -1359,6 +1363,12 @@ function _contarPreventivasBD_(itens, ano, index) {
     if (noMes) {
       c.mPrevistas++;
       if (fechada) c.mRealizadas++;
+      else {
+        const tipoA = _equipePreventiva_(it.fechadoPor, it.rawDesc);
+        if (tipoA === 'FACILITIES') c.countsAbertas.facilities++;
+        else c.countsAbertas.terceiros++;
+        c.abertas.push({ name: _limparDescricaoPreventiva_(it.rawDesc || it.descricao) || 'Serviço preventivo', type: tipoA });
+      }
       if (slaCls === 'CUMPRIDO') c.mCumpridos++;
       else if (slaCls === 'NAO') {
         c.mNaoCumpridos++;
@@ -1417,18 +1427,11 @@ function obterDadosPreventivasBD_() {
              ': previstas ' + ant.mPrevistas + ', realizadas ' + ant.mRealizadas +
              ', SLA ' + ant.mSla + ', acum. SLA ' + ant.aSla);
 
-  const grouped = {};
-  rawServices.forEach(s => {
-    const key = s.name + '||' + s.type;
-    if (!grouped[key]) grouped[key] = { name: s.name, type: s.type, count: 0 };
-    grouped[key].count++;
-  });
-
-  const servicosForaSla = Object.values(grouped).map(g => {
-    let txt = g.name;
-    if (g.count > 1) txt += ' (' + g.count + 'x)';
-    return { text: txt, type: g.type };
-  });
+  const servicosForaSla = _agruparServicosPreventiva_(rawServices);
+  const naoFechados     = _agruparServicosPreventiva_(atual.abertas);
+  Logger.log('Preventivas ' + MESES_3_REF[ref.index] + '/' + ref.ano + ': ' + atual.abertas.length +
+             ' checklist(s) não fechado(s) (Facilities ' + atual.countsAbertas.facilities +
+             ', Terceiros ' + atual.countsAbertas.terceiros + ')');
 
   const fmtSla = v => v === null ? '-' : v.toFixed(2).replace('.', ',') + '%';
 
@@ -1455,8 +1458,27 @@ function obterDadosPreventivasBD_() {
       slaDelta:        (temAnt && antAno === ref.ano) ? dif(atual.aSla, ant.aSla) : null
     },
     servicosForaSla: servicosForaSla,
-    counts: counts
+    counts: counts,
+    // Só a base bruta sabe quais checklists ficaram abertos; a aba digitada
+    // (reserva) não traz isso e o slide volta ao card de SLA inteiro.
+    naoFechados: naoFechados,
+    countsNaoFechados: atual.countsAbertas,
+    totalNaoFechados: atual.abertas.length
   };
+}
+
+// Junta descrições iguais da mesma equipe: "Limpeza de calhas (2x)".
+function _agruparServicosPreventiva_(lista) {
+  const grouped = {};
+  lista.forEach(s => {
+    const key = s.name + '||' + s.type;
+    if (!grouped[key]) grouped[key] = { name: s.name, type: s.type, count: 0 };
+    grouped[key].count++;
+  });
+  return Object.values(grouped).map(g => ({
+    text: g.count > 1 ? g.name + ' (' + g.count + 'x)' : g.name,
+    type: g.type
+  }));
 }
 
 function obterDadosPreventivas() {

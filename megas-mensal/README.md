@@ -90,7 +90,7 @@ está no array `passos` do `00_Main.gs`. Arquivos:
 | `Slide00_Capa.gs` | Capa de abertura (mês de referência automático) | — |
 | `Slide00_Destaques.gs` | Destaques do Período — 4 painéis editáveis | texto do apresentador |
 | `Slide01_Dashboard.gs` | Dashboard geral | `DADOS` |
-| `Slide02_Preventivas.gs` | Manutenções preventivas | `PREVENTIVAS` |
+| `Slide02_Preventivas.gs` | Manutenções preventivas (card inferior: fora do SLA \| checklists não fechados, desde 08/12/2026; teste `teste_preventivas_abertas.js`) | BD-PREVENTIVAS (reserva: aba `PREVENTIVAS`) |
 | `Slide03_Corretivas.gs` | Manutenções corretivas | `CORRETIVAS` |
 | `Slide04_AcessoSeguranca.gs` | Acesso e segurança | `TEMPO/SEGURANÇA` |
 | `Slide05_FinanceiroMensal.gs` | Resultado operacional mensal | `FINANCEIRO` |
