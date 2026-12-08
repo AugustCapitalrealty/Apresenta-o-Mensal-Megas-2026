@@ -190,9 +190,12 @@ function obterFinanceiroPG_() {
            temPlano: !!arqPlano, linhas: linhas, avisos: avisos };
 }
 
+function _pgEhPessoal_(conta) { return conta === PG_PREFIXO_PESSOAL || conta.indexOf(PG_PREFIXO_PESSOAL + '.') === 0; }
+
 // Rubrica da conta (primeiro prefixo que casa, na ordem de PG_RUBRICAS). null = fora do 06.
 function _pgRubricaDaConta_(conta) {
   if (!/^06(\.|$)/.test(conta)) return null;
+  if (_pgEhPessoal_(conta)) return null;        // pessoal fora do financeiro (08/12/2026)
   for (let g = 0; g < PG_RUBRICAS.length; g++) {
     const itens = PG_RUBRICAS[g].itens;
     for (let k = 0; k < itens.length; k++) {
@@ -219,7 +222,7 @@ function agregarFinanceiroPG_(fin) {
     nome: g.grupo, detalhar: g.detalhar !== false, mesAMes: g.mesAMes !== false && g.detalhar !== false, O: z(), P: z(), R: z(),
     itens: g.itens.map(it => ({ nome: it[0], O: z(), P: z(), R: z(), contas: {} }))
   }));
-  const total = { O: z(), P: z(), R: z() }, deprec = { O: z(), P: z(), R: z() };
+  const total = { O: z(), P: z(), R: z() }, deprec = { O: z(), P: z(), R: z() }, pessoal = { O: z(), P: z(), R: z() };
   const creditos = [], foraMapa = {}, ignoradas = {};
   const ultimo = PG_RUBRICAS.length - 1, ultimoItem = PG_RUBRICAS[ultimo].itens.length - 1;
 
@@ -227,6 +230,11 @@ function agregarFinanceiroPG_(fin) {
     const O = l.O.map(v => -v), P = l.P.map(v => -v), R = l.R.map(v => -v);
     if (/^08(\.|$)/.test(l.conta)) {
       for (let i = 0; i < 12; i++) { deprec.O[i] += O[i]; deprec.P[i] += P[i]; deprec.R[i] += R[i]; }
+      return;
+    }
+    // Pessoal: fora de todos os totais (fica só para o log/diagnóstico).
+    if (_pgEhPessoal_(l.conta)) {
+      for (let i = 0; i < 12; i++) { pessoal.O[i] += O[i]; pessoal.P[i] += P[i]; pessoal.R[i] += R[i]; }
       return;
     }
     const pos = _pgRubricaDaConta_(l.conta);
@@ -253,7 +261,7 @@ function agregarFinanceiroPG_(fin) {
 
   Object.keys(foraMapa).forEach(c => Logger.log('⚠ Conta fora do mapa de rubricas (entrou em "Outras"): ' + c));
   Object.keys(ignoradas).forEach(c => Logger.log('⚠ Conta fora das despesas operacionais (06/08), não entrou: ' + c));
-  return { grupos: grupos, total: total, deprec: deprec, creditos: creditos,
+  return { grupos: grupos, total: total, deprec: deprec, pessoal: pessoal, creditos: creditos,
            foraMapa: Object.keys(foraMapa), ignoradas: Object.keys(ignoradas) };
 }
 

@@ -182,19 +182,42 @@ const linhaTot = dre && dre.formas.filter(f => f.texto && f.y > 0);
 const iTot = linhaTot.findIndex(f => f.texto === 'TOTAL P&G');
 const valsTot = linhaTot.filter(f => Math.abs(f.y - linhaTot[iTot].y) < 0.5).map(f => f.texto);
 console.log('Linha TOTAL do DRE: ' + valsTot.join(' | '));
-// Com o plano: Planejado = orçamento do ano (42,1 · 401,6 · 484,5). Sem: ritmo do export (9,9 · 220,8 · 240,7).
-// Realizado e projeção (real + ritmo) não dependem do plano.
-const esp = COM_PLANO ? ['42,1', '15,9', '401,6', '196,9', '484,5', '216,8'] : ['9,9', '15,9', '220,8', '196,9', '240,7', '216,8'];
-ok(esp.every(v => valsTot.includes(v)), 'TOTAL do DRE não bate (esperado ' + esp.join(' / ') + ')');
+// Esperado calculado AQUI, direto dos CSVs, sem o código do gerador: despesas
+// 06 SEM pessoal (06.01, fora do financeiro desde 08/12/2026). Planejado =
+// orçamento do ano (Planejado-2026.csv) ou, sem ele, o ritmo do export;
+// projeção = realizado até o mês + ritmo dos meses seguintes.
+const _MESES_ARQ = ['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const mesArq = _MESES_ARQ.findIndex(n => path.basename(csv).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').indexOf(n) >= 0);
+function serie06(arq) {           // { P[12], R[12] } de despesa positiva, sem 06.01
+  const lin = fs.readFileSync(arq, 'latin1').split(/\r?\n/).filter(Boolean).slice(1);
+  const P = Array(12).fill(0), R = Array(12).fill(0);
+  lin.forEach(l => {
+    const c = l.split(';'), conta = c[0].replace(/[="]/g, '').trim();
+    if (!/^06(\.|$)/.test(conta) || /^06\.01(\.|$)/.test(conta)) return;
+    for (let i = 0; i < 12; i++) {
+      P[i] -= parseFloat(String(c[8 + 2 * i]).replace(/\./g, '').replace(',', '.')) || 0;
+      R[i] -= parseFloat(String(c[9 + 2 * i]).replace(/\./g, '').replace(',', '.')) || 0;
+    }
+  });
+  return { P, R };
+}
+const sx = serie06(csv), so = COM_PLANO ? serie06(csvPlano) : sx;
+const somaA = (a, i, j) => a.slice(i, j).reduce((x, y) => x + y, 0);
+const mil = v => (Math.round(v / 100) / 10).toFixed(1).replace('.', ',');
+const esp = [mil(so.P[mesArq]), mil(sx.R[mesArq]), mil(somaA(so.P, 0, mesArq + 1)), mil(somaA(sx.R, 0, mesArq + 1)),
+             mil(somaA(so.P, 0, 12)), mil(somaA(sx.R, 0, mesArq + 1) + somaA(sx.P, mesArq + 1, 12))];
+ok(mesArq >= 0 && esp.every(v => valsTot.includes(v)), 'TOTAL do DRE não bate (esperado ' + esp.join(' / ') + ')');
 
 // Pessoal nunca abre (Guilherme, 12/11/2026); viagens abre no DRE, não no mês a mês.
 const PESSOAL_DETALHE = /sal[aá]rio|encargo|provis[aã]o|provis[oõ]es|benef[ií]cio|b[oô]nus|inss|fgts|f[eé]rias|13º|assist[eê]ncia m[eé]dica|alimenta[cç][aã]o|vale transporte|seguro de vida|flex mobilidade/i;
 deck.slides.forEach((s, i) => ok(!PESSOAL_DETALHE.test(textos(s)), 'slide ' + i + ' abre custo de pessoal: ' +
   (textos(s).match(new RegExp('.{0,40}' + PESSOAL_DETALHE.source + '.{0,40}', 'i')) || [''])[0]));
 const txtTag = tag => textos(deck.slides.find(s => s.notas.indexOf(tag) >= 0));
-ok(/PESSOAL/.test(txtTag('【PG_DRE】')) && /Hospedagem/.test(txtTag('【PG_DRE】')), 'DRE sem a linha Pessoal ou sem o detalhe de viagens');
+// Pessoal saiu do financeiro (Guilherme, 08/12/2026): nem linha, nem barra, nem nota.
+ok(!/PESSOAL|Pessoal\b/.test(txtTag('【PG_DRE】').replace(/Sem despesa de pessoal/gi, '')) && /Hospedagem/.test(txtTag('【PG_DRE】')), 'DRE ainda com Pessoal, ou sem o detalhe de viagens');
+ok(/sem despesa de pessoal/i.test(txtTag('【PG_DRE】')), 'rodapé do DRE não diz que é sem pessoal');
 ok(!deck.slides.some(s => /PG_BRIDGE_TABELA/.test(s.notas)), 'mês a mês ainda no deck (foi retirado)');
-ok(/Pessoal/.test(txtTag('【PG_BRIDGE_GRAFICO】')), 'cascata sem a barra Pessoal');
+ok(!/Pessoal\b/.test(txtTag('【PG_BRIDGE_GRAFICO】').replace(/Sem despesa de pessoal/gi, '')), 'cascata ainda com a barra Pessoal');
 
 console.log((falhas ? '✗ ' : '✓ ') + oks + ' ok, ' + falhas + ' falha(s)');
 

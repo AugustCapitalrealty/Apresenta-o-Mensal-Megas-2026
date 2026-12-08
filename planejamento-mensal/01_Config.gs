@@ -67,14 +67,16 @@ const CR_DESIGN_SYSTEM = {
  * mesAMes: false → no Bridge mês a mês o grupo sai numa linha só (VIAGENS,
  *   Guilherme, 12/11/2026: "mês a mês de viagens não precisa"); no DRE abre.
  */
+// DESPESA DE PESSOAL FORA DO FINANCEIRO (Guilherme, 08/12/2026: "tire a parte de
+// despesa com pessoal do DRE"). As contas 06.01 não entram em nenhum total do
+// deck (DRE, cascata, Dashboard, notas), como a depreciação (08): saem do mapa
+// de rubricas e vão para uma série à parte que NÃO é mostrada em valor (numa
+// área pequena, o total de pessoal é a remuneração de poucas pessoas). O
+// rodapé diz que o financeiro é sem pessoal. Para voltar: o grupo antigo era
+// { grupo: 'PESSOAL', detalhar: false, itens: [...06.01...] } no topo da lista.
+const PG_PREFIXO_PESSOAL = '06.01';
+
 const PG_RUBRICAS = [
-  { grupo: 'PESSOAL', detalhar: false, itens: [
-    ['Salários, férias e bônus', ['06.01.01']],
-    ['Encargos (INSS e FGTS)', ['06.01.05']],
-    ['Provisões (férias e 13º)', ['06.01.06']],
-    ['Benefícios', ['06.01.02', '06.01.03', '06.01.04', '06.01.07', '06.01.08', '06.01.09', '06.01.10', '06.01.11']],
-    ['Outras despesas de pessoal', ['06.01']]
-  ] },
   { grupo: 'VIAGENS E DESLOCAMENTOS', mesAMes: false, itens: [
     ['Passagens', ['06.04.09']],
     ['Hospedagem', ['06.04.10']],

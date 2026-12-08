@@ -89,7 +89,7 @@ function _pgFonteFin_(ctx) {
   const mC = PG_MESES_CURTO[ctx.mes].toLowerCase();
   const plan = ctx.fin.temPlano ? 'Planejado = ' + ctx.fin.arquivoPlano + ' (orçamento do ano)'
     : '⚠ Sem Planejado-' + ctx.ano + '.csv: "Planejado" = ritmo do export';
-  return plan + '. Realizado e ritmo: ' + ctx.fin.arquivo + ' (CC ' + PG_CENTRO_CUSTO.split(' ')[0] + '). Projeção = realizado até ' +
+  return 'Sem despesa de pessoal. ' + plan + '. Realizado e ritmo: ' + ctx.fin.arquivo + ' (CC ' + PG_CENTRO_CUSTO.split(' ')[0] + '). Projeção = realizado até ' +
     mC + ' + ritmo dos meses seguintes.';
 }
 
@@ -126,7 +126,7 @@ function slideBridgeTabelaPG_(s, ctx) {
   linhas.push({ tipo: 'item', cel: ['DIFERENÇA (REAL − PLANEJADO)'].concat(dif.map((d, i) => (i <= m ? _pgMil_(d) : '')), [_pgMil_(k.proj - k.anoP)]),
                 cores: [DS.textMain].concat(dif.map(corDif), [corDif(k.proj - k.anoP)]) });
   _pgTabela_(s, x, y + 11, cols, linhas, alt, 6.5);
-  _pgRodape_(s, 'Despesa positiva; crédito (estorno) entra negativo e abate. Diferença: vermelho = gastou mais que o planejado, verde = menos.');
+  _pgRodape_(s, 'Sem despesa de pessoal. Despesa positiva; crédito (estorno) entra negativo e abate. Diferença: vermelho = gastou mais que o planejado, verde = menos.');
 }
 
 function slideBridgeGraficoPG_(s, ctx) {

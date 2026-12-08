@@ -38,7 +38,7 @@ Prévias em `PLANEJAMENTO & GESTÃO/RASCUNHO/`.
   meses que faltam. Projeção do ano = realizado até o mês + ritmo dos meses
   seguintes. Sem `Planejado-<Ano>.csv`, o deck compara com o ritmo e avisa no
   rodapé. No código: série `O` = planejado do ano, `P` = ritmo, `R` = realizado.
-- **Pessoal nunca abre** (uma linha só no DRE, na cascata e nas notas).
+- **Pessoal fora do financeiro (Guilherme, 08/12/2026: "tire a parte de despesa com pessoal do DRE").** As contas `06.01` não entram em nenhum total (DRE, cascata, Dashboard, notas), como a depreciação; o valor de pessoal não aparece no deck, e os rodapés dizem "sem despesa de pessoal". Constante `PG_PREFIXO_PESSOAL` (`01_Config.gs`), filtro em `_pgEhPessoal_` (`02_Dados.gs`). Antes (12/11 a 08/12): pessoal numa linha só, sem abrir.
 - Rubricas próprias de P&G (`PG_RUBRICAS`, `01_Config.gs`); depreciação (08)
   fora do total 06.
 - Out/26 (R$ mil, despesas 06): mês real 15,9 × planejado 42,1; acum. jan–out

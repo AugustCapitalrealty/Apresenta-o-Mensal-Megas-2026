@@ -79,5 +79,5 @@ function slideDashboardPG_(s, ctx) {
                             : 'Nenhum projeto concluído registrado.';
     _pgTxt_(s, txt, xm - 4, y0 + 15, wm, 100, { fs: 8, cor: DS.textBody, topo: true });
   }
-  _pgRodape_(s, 'Fontes: ' + ctx.fin.arquivo + ' (CC ' + PG_CENTRO_CUSTO.split(' ')[0] + ') · ' + PG_PLANILHA_NOME + ' (abas METAS e PROJETOS).');
+  _pgRodape_(s, 'Financeiro sem despesa de pessoal. Fontes: ' + ctx.fin.arquivo + ' (CC ' + PG_CENTRO_CUSTO.split(' ')[0] + ') · ' + PG_PLANILHA_NOME + ' (abas METAS e PROJETOS).');
 }
