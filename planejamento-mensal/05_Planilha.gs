@@ -111,3 +111,61 @@ function criarPlanilhaPG() {
   Logger.log('✓ Planilha criada: ' + ss.getUrl());
   Logger.log('  Conferir PROJETOS (situação, data de conclusão, o que foi feito) e METAS + CONFIG!B1 (situação do mês do deck).');
 }
+
+
+// ==========================================
+// SITUAÇÃO DE NOVEMBRO/2026 NA ABA METAS (usar uma vez)
+// ==========================================
+// Guilherme, 08/12/2026: as 4 metas de 2026 foram finalizadas até 30/11.
+// O conector do Drive não edita célula; esta função grava na aba METAS
+// (Real/Status do mês e do ano, Andamento, Próximo passo) e põe o
+// CONFIG!B1 = "novembro 2026". Acha a linha pelo Nº da meta e a coluna pelo
+// cabeçalho; não mexe em Meta, Prazo nem Pontos. Rodar de novo dá o mesmo
+// resultado. Os textos são o mínimo comprovado: complete à mão na planilha
+// se quiser mais detalhe no slide.
+function registrarMetasNovembro2026() {
+  const ss = _pgPlanilha_();
+  if (!ss) { Logger.log('✗ ' + PG_PLANILHA_NOME + ' não encontrada.'); return; }
+  const sh = ss.getSheetByName('METAS');
+  if (!sh) { Logger.log('✗ Aba METAS não existe.'); return; }
+
+  const NOVO = {
+    1: { andamento: 'Meta atingida em novembro/2026.',
+         proximo:   'Meta atingida.' },
+    2: { andamento: 'Vencedor de 2025 divulgado, book 2026 aprovado, kick off feito e inspeção in loco realizada em setembro. Meta atingida.',
+         proximo:   'Meta atingida. Período de não aplicabilidade encerrado em 30/11/2026.' },
+    3: { andamento: 'Financeiro e Jurídico integrados. POP PRO_02.003 e os 3 manuais do Hub dos Megas entregues em 16/11/2026. Meta atingida.',
+         proximo:   'Meta atingida.' },
+    4: { andamento: 'Entrevistas com as áreas e com o Financeiro, diagnóstico e possíveis melhorias entregues. Meta atingida.',
+         proximo:   'Meta atingida.' }
+  };
+
+  const v = sh.getDataRange().getValues();
+  const cab = v[0].map(_pgNorm_);
+  const col = nome => cab.indexOf(_pgNorm_(nome));
+  const c = { n: col('Nº'), rm: col('Real mês'), sm: col('Status mês'), ra: col('Real ano'), sa: col('Status ano'),
+              and: col('Andamento'), prox: col('Próximo passo') };
+  const faltam = Object.keys(c).filter(k => c[k] < 0);
+  if (faltam.length) { Logger.log('✗ Cabeçalho da aba METAS diferente do esperado (faltam: ' + faltam.join(', ') + '). Nada gravado.'); return; }
+
+  let gravadas = 0;
+  for (let r = 1; r < v.length; r++) {
+    const n = Number(v[r][c.n]);
+    const x = NOVO[n];
+    if (!x) continue;
+    const linha = r + 1;
+    const antes = [v[r][c.rm], v[r][c.sm], v[r][c.ra], v[r][c.sa]].join(' / ');
+    sh.getRange(linha, c.rm + 1).setValue('SIM');
+    sh.getRange(linha, c.sm + 1).setValue('Verde');
+    sh.getRange(linha, c.ra + 1).setValue('SIM');
+    sh.getRange(linha, c.sa + 1).setValue('Verde');
+    sh.getRange(linha, c.and + 1).setValue(x.andamento);
+    sh.getRange(linha, c.prox + 1).setValue(x.proximo);
+    Logger.log('  Meta ' + n + ' (' + v[r][col('Meta')] + '): ' + antes + ' → SIM / Verde / SIM / Verde');
+    gravadas++;
+  }
+  const cfg = ss.getSheetByName('CONFIG');
+  if (cfg) { cfg.getRange(1, 2).setValue('novembro 2026'); Logger.log('  CONFIG!B1 = novembro 2026'); }
+  SpreadsheetApp.flush();
+  Logger.log((gravadas === 4 ? '✓ ' : '⚠ ') + gravadas + ' de 4 metas gravadas. Confira a aba METAS e rode gerarApresentacaoPG.');
+}
