@@ -34,6 +34,11 @@ function _pgContexto_() {
     try { Logger.log('Planilha de metas fora de novembro/2026 — gravando a situação de novembro.'); registrarMetasNovembro2026(); }
     catch (e) { Logger.log('⚠ registrarMetasNovembro2026: ' + e.message); }
   }
+  // Projetos de nov/26 (conferidos com o Guilherme em 09/12/2026): grava uma vez só.
+  if (ctx.mes === 10 && ctx.ano === 2026 && !PropertiesService.getScriptProperties().getProperty(PG_PROP_PROJ_NOV26)) {
+    try { Logger.log('Gravando a situação de novembro/2026 na aba PROJETOS.'); registrarProjetosNovembro2026(); }
+    catch (e) { Logger.log('⚠ registrarProjetosNovembro2026: ' + e.message); }
+  }
   try { ctx.metas = obterMetasPG_(); } catch (e) { Logger.log('⚠ Metas: ' + e.message); ctx.metas = null; }
   try { ctx.projetos = obterProjetosPG_(); } catch (e) { Logger.log('⚠ Projetos: ' + e.message); ctx.projetos = null; }
   if (!ctx.metas) Logger.log('⚠ Planilha/aba METAS não encontrada — rode criarPlanilhaPG().');

@@ -169,3 +169,62 @@ function registrarMetasNovembro2026() {
   SpreadsheetApp.flush();
   Logger.log((gravadas === 4 ? '✓ ' : '⚠ ') + gravadas + ' de 4 metas gravadas. Confira a aba METAS e rode gerarApresentacaoPG.');
 }
+
+
+// ==========================================
+// SITUAÇÃO DE NOVEMBRO/2026 NA ABA PROJETOS (usar uma vez)
+// ==========================================
+// Conferido com o Guilherme em 09/12/2026 contra ENTREGAS.md, o índice da pasta
+// 27 - Projetos e os ajustes do Farol de 30/11 (PROJ_AJUSTES em farol-guilherme/Farol.gs).
+// Reembolsos: concluído 30/11 e "Apresentações gerenciais mensais" sai (Guilherme, 09/12).
+// Acha a linha pelo nome do projeto (sem acento, "contém") e a coluna pelo cabeçalho.
+// Não inclui projetos novos (Hub dos Megas, F6 etc.: aguardam decisão do Guilherme).
+// gerarApresentacaoPG chama esta função uma vez no deck de nov/26 (propriedade
+// PG_PROJ_NOV26 marca que já rodou: edição à mão depois disso não é sobrescrita).
+const PG_PROP_PROJ_NOV26 = 'PG_PROJ_NOV26';
+
+function registrarProjetosNovembro2026() {
+  const ss = _pgPlanilha_();
+  if (!ss) { Logger.log('✗ ' + PG_PLANILHA_NOME + ' não encontrada.'); return; }
+  const sh = ss.getSheetByName('PROJETOS');
+  if (!sh) { Logger.log('✗ Aba PROJETOS não existe.'); return; }
+
+  const d = (dia, mes) => new Date(2026, mes - 1, dia);
+  const NOVO = [
+    { contem: 'inteligencia de mercado', concluidoEm: d(22, 10) },
+    { contem: 'kronoos', situacao: 'Concluído', concluidoEm: d(30, 10),
+      feito: 'Parecer reputacional gerado no Google Docs a partir do Kronoos (v5 no ar, manual pronto).' },
+    { contem: 'garantias mega itajai f4', situacao: 'Concluído', concluidoEm: d(16, 11),
+      feito: 'Garantias dos contratos e do manual do locatário cadastradas no Infraspeak, com alerta 3 meses antes. Validado pela Engenharia.' },
+    { contem: 'contratos de obra', situacao: 'Concluído', concluidoEm: d(27, 11),
+      feito: 'Painel web para a Engenharia gerar o deck mensal de contratos de obra de qualquer projeto, com atualização automática.' },
+    { contem: 'reembolsos', situacao: 'Concluído', concluidoEm: d(30, 11),
+      feito: 'Entrevistas com as áreas e com o Financeiro, diagnóstico e possíveis melhorias entregues. Meta 2026 atingida.' },
+    { contem: 'revisao dos checklists', feito: 'Diagnóstico de todos os checklists (sentido, frequência e lacunas) num Web App (v29).' },
+    { contem: 'apresentacoes gerenciais mensais', remover: true }
+  ];
+
+  const v = sh.getDataRange().getValues();
+  const cab = v[0].map(_pgNorm_);
+  const c = { proj: cab.indexOf('projeto'), sit: cab.indexOf('situacao'), em: cab.indexOf('concluido em'), feito: cab.indexOf('o que foi feito') };
+  const faltam = Object.keys(c).filter(k => c[k] < 0);
+  if (faltam.length) { Logger.log('✗ Cabeçalho da aba PROJETOS diferente do esperado (faltam: ' + faltam.join(', ') + '). Nada gravado.'); return; }
+
+  const remover = [];
+  let feitos = 0;
+  NOVO.forEach(x => {
+    const r = v.findIndex((l, i) => i > 0 && _pgNorm_(l[c.proj]).indexOf(x.contem) >= 0);
+    if (r < 0) { Logger.log('  ⚠ Projeto não achado: "' + x.contem + '" (nada gravado para ele).'); return; }
+    const linha = r + 1;
+    if (x.remover) { remover.push(linha); Logger.log('  ' + v[r][c.proj] + ': retirado da lista'); feitos++; return; }
+    if (x.situacao) sh.getRange(linha, c.sit + 1).setValue(x.situacao);
+    if (x.concluidoEm) sh.getRange(linha, c.em + 1).setValue(x.concluidoEm);
+    if (x.feito) sh.getRange(linha, c.feito + 1).setValue(x.feito);
+    Logger.log('  ' + v[r][c.proj] + ': ' + [x.situacao, x.concluidoEm && _pgDataCurta_(x.concluidoEm)].filter(Boolean).join(' ') + (x.feito ? ' (texto atualizado)' : ''));
+    feitos++;
+  });
+  remover.sort((a, b) => b - a).forEach(l => sh.deleteRow(l));   // de baixo para cima: as linhas não andam
+  SpreadsheetApp.flush();
+  PropertiesService.getScriptProperties().setProperty(PG_PROP_PROJ_NOV26, new Date().toISOString());
+  Logger.log((feitos === NOVO.length ? '✓ ' : '⚠ ') + feitos + ' de ' + NOVO.length + ' ajustes gravados na aba PROJETOS.');
+}

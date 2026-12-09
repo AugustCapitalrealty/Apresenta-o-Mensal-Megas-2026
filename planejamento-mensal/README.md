@@ -95,6 +95,20 @@ o TOTAL do DRE contra o export (9,9/15,9 · 220,8/196,9 · 240,7/216,8).
 (PNG por slide); `CHEIO=1` usa uma planilha toda preenchida de **exemplo**
 (não é dado real) para ver portfólio e cronograma cheios.
 
+### Mudança de 09/12/2026 (deck de nov/26)
+- **Metas = painel igual aos Megas e a Propriedades** (Guilherme: "as metas tem que ser o painel igual dos megas e de
+  propriedades"): uma tabela (Meta · Pontos · Direcionador · Unidade · Sentido · Meta/Real/Status mês e acumulado),
+  barra "PONTUAÇÃO ACUMULADA" e selo ELEGÍVEL. Sem colunas Unidade/Sentido/Meta mês/Meta ano na aba METAS, vale
+  SIM/NÃO · = · SIM. Os 4 slides de detalhe por meta saíram (`【PG_META_DETALHE】` em `PG_TAGS_RETIRADAS`). Deck = 11 slides.
+- **Dashboard novo**: financeiro com selo de variação, barra real × planejado e a rubrica de maior diferença no
+  acumulado; projetos com barra de situação e listas de concluídos e em andamento (com área cliente).
+- **Situação de nov/26 gravada pelo próprio gerador** (o PDF de 09/12 saiu com setembro porque ninguém tinha rodado):
+  `registrarMetasNovembro2026()` se `CONFIG!B1` não for novembro (as 4 metas finalizadas até 30/11) e
+  `registrarProjetosNovembro2026()` uma vez só (propriedade `PG_PROJ_NOV26`). Projetos conferidos com o Guilherme:
+  Intelig. de Mercado 22/10, Kronoos 30/10, Garantias F4 16/11, deck de contratos da ENG 27/11, Reembolsos 30/11
+  concluídos; "Apresentações gerenciais mensais" retirado. Ficam 10 projetos (7 concluídos). **⚠ Pendente decisão:**
+  incluir Hub dos Megas (16/11), Garantias F6 (01/12), Organograma e outros da pasta 27.
+
 ### Mudança de 12/11/2026 (depois do 1º deck gerado)
 - O 1º deck saiu **sem Metas e sem Projetos** porque a planilha não existia
   (o `criarPlanilhaPG` não tinha sido rodado). Agora o `gerarApresentacaoPG`

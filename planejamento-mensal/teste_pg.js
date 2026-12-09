@@ -126,7 +126,8 @@ function planilha(ctxG) {
   return { getUrl: () => 'https://exemplo/SS1', getId: () => 'SS1',
     getSheetByName: n => n === 'CONFIG' ? { getRange: () => ({ getDisplayValue: () => situacaoCfg, setValue: v => { situacaoCfg = v; } }) }
       : abas[n] ? { getDataRange: () => ({ getValues: () => abas[n] }),
-                    getRange: (l, c) => ({ setValue: v => { abas[n][l - 1][c - 1] = v; } }) } : null };
+                    getRange: (l, c) => ({ setValue: v => { abas[n][l - 1][c - 1] = v; } }),
+                    deleteRow: l => { abas[n].splice(l - 1, 1); } } : null };
 }
 let situacaoCfg = process.env.SITUACAO || 'SETEMBRO 2026';
 let _planilhaCache = null;
@@ -137,7 +138,8 @@ const codigo = fs.readdirSync(dir).filter(f => f.endsWith('.gs')).sort()
   .map(f => fs.readFileSync(path.join(dir, f), 'utf8').replace(/^(const|let) /gm, 'var ')).join('\n');
 const G = { Logger, SlidesApp, DriveApp, console, Date, Math,
   Utilities: { parseCsv },
-  PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'SS1', setProperty: () => {} }) } };
+  PropertiesService: { getScriptProperties: () => ({ getProperty: k => k === 'PG_PLANILHA_ID' ? 'SS1' : props[k] || null, setProperty: (k, v) => { props[k] = v; } }) } };
+const props = {};
 G.SpreadsheetApp = { openById: () => _planilhaCache || (_planilhaCache = planilha(G)), flush: () => {} };
 vm.createContext(G);
 vm.runInContext(codigo, G);
@@ -174,6 +176,11 @@ ok(!deck.slides.some(s => /PG_META_DETALHE/.test(s.notas)), 'slide de detalhe de
     ok(!/⚠ Situação/.test(t), 'painel de nov/26 ainda avisa situação de outro mês');
     const verdes = painel.formas.filter(f => f.cor === '#A7E8C0').length;
     ok(verdes === 8, 'esperava 8 células de status verdes (4 metas × mês/ac.), achei ' + verdes);
+    // Projetos de nov/26 (conferidos com o Guilherme em 09/12): 10 no ano, 7 concluídos.
+    const tp = textos(deck.slides.find(s => /PG_PROJETOS_ANO/.test(s.notas)));
+    ok(/10 projetos no ano · 7 concluído\(s\) · 3 em andamento/.test(tp) || CHEIO, 'projetos de nov/26: ' + (tp.match(/\d+ projetos no ano[^|]*/) || [''])[0]);
+    ok(!/Apresentações gerenciais/.test(tp), '"Apresentações gerenciais mensais" ainda na lista');
+    ok(/30\/11/.test(tp) && /27\/11/.test(tp) && /16\/11/.test(tp) && /30\/10/.test(tp) && /22\/10/.test(tp), 'datas de conclusão de nov/26 faltando');
   }
 }
 ok(nTags[0] === '【PG_CAPA】', 'capa não é o 1º slide');
