@@ -181,7 +181,8 @@ function registrarMetasNovembro2026() {
 // Não inclui projetos novos (Hub dos Megas, F6 etc.: aguardam decisão do Guilherme).
 // gerarApresentacaoPG chama esta função uma vez no deck de nov/26 (propriedade
 // PG_PROJ_NOV26 marca que já rodou: edição à mão depois disso não é sobrescrita).
-const PG_PROP_PROJ_NOV26 = 'PG_PROJ_NOV26';
+// _V2 (09/12, áreas cliente): se a 1ª versão já tiver rodado, roda de novo (dá o mesmo resultado + as áreas).
+const PG_PROP_PROJ_NOV26 = 'PG_PROJ_NOV26_V2';
 
 function registrarProjetosNovembro2026() {
   const ss = _pgPlanilha_();
@@ -194,11 +195,13 @@ function registrarProjetosNovembro2026() {
     { contem: 'inteligencia de mercado', concluidoEm: d(22, 10) },
     { contem: 'kronoos', situacao: 'Concluído', concluidoEm: d(30, 10),
       feito: 'Parecer reputacional gerado no Google Docs a partir do Kronoos (v5 no ar, manual pronto).' },
-    { contem: 'garantias mega itajai f4', situacao: 'Concluído', concluidoEm: d(16, 11),
+    // Área cliente: Garantias → Facilities, Reembolsos → CR (Guilherme, 09/12/2026).
+    { contem: 'garantias mega itajai f4', situacao: 'Concluído', concluidoEm: d(16, 11), area: 'Facilities',
       feito: 'Garantias dos contratos e do manual do locatário cadastradas no Infraspeak, com alerta 3 meses antes. Validado pela Engenharia.' },
+    { contem: 'garantias mega curitiba f5b', area: 'Facilities' },
     { contem: 'contratos de obra', situacao: 'Concluído', concluidoEm: d(27, 11),
       feito: 'Painel web para a Engenharia gerar o deck mensal de contratos de obra de qualquer projeto, com atualização automática.' },
-    { contem: 'reembolsos', situacao: 'Concluído', concluidoEm: d(30, 11),
+    { contem: 'reembolsos', situacao: 'Concluído', concluidoEm: d(30, 11), area: 'CR',
       feito: 'Entrevistas com as áreas e com o Financeiro, diagnóstico e possíveis melhorias entregues. Meta 2026 atingida.' },
     { contem: 'revisao dos checklists', feito: 'Diagnóstico de todos os checklists (sentido, frequência e lacunas) num Web App (v29).' },
     { contem: 'apresentacoes gerenciais mensais', remover: true }
@@ -206,7 +209,7 @@ function registrarProjetosNovembro2026() {
 
   const v = sh.getDataRange().getValues();
   const cab = v[0].map(_pgNorm_);
-  const c = { proj: cab.indexOf('projeto'), sit: cab.indexOf('situacao'), em: cab.indexOf('concluido em'), feito: cab.indexOf('o que foi feito') };
+  const c = { proj: cab.indexOf('projeto'), area: cab.indexOf('area cliente'), sit: cab.indexOf('situacao'), em: cab.indexOf('concluido em'), feito: cab.indexOf('o que foi feito') };
   const faltam = Object.keys(c).filter(k => c[k] < 0);
   if (faltam.length) { Logger.log('✗ Cabeçalho da aba PROJETOS diferente do esperado (faltam: ' + faltam.join(', ') + '). Nada gravado.'); return; }
 
@@ -217,10 +220,11 @@ function registrarProjetosNovembro2026() {
     if (r < 0) { Logger.log('  ⚠ Projeto não achado: "' + x.contem + '" (nada gravado para ele).'); return; }
     const linha = r + 1;
     if (x.remover) { remover.push(linha); Logger.log('  ' + v[r][c.proj] + ': retirado da lista'); feitos++; return; }
+    if (x.area) sh.getRange(linha, c.area + 1).setValue(x.area);
     if (x.situacao) sh.getRange(linha, c.sit + 1).setValue(x.situacao);
     if (x.concluidoEm) sh.getRange(linha, c.em + 1).setValue(x.concluidoEm);
     if (x.feito) sh.getRange(linha, c.feito + 1).setValue(x.feito);
-    Logger.log('  ' + v[r][c.proj] + ': ' + [x.situacao, x.concluidoEm && _pgDataCurta_(x.concluidoEm)].filter(Boolean).join(' ') + (x.feito ? ' (texto atualizado)' : ''));
+    Logger.log('  ' + v[r][c.proj] + ': ' + [x.area && 'área ' + x.area, x.situacao, x.concluidoEm && _pgDataCurta_(x.concluidoEm)].filter(Boolean).join(' ') + (x.feito ? ' (texto atualizado)' : ''));
     feitos++;
   });
   remover.sort((a, b) => b - a).forEach(l => sh.deleteRow(l));   // de baixo para cima: as linhas não andam

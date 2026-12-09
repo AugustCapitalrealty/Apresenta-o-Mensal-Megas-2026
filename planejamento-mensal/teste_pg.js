@@ -180,6 +180,8 @@ ok(!deck.slides.some(s => /PG_META_DETALHE/.test(s.notas)), 'slide de detalhe de
     const tp = textos(deck.slides.find(s => /PG_PROJETOS_ANO/.test(s.notas)));
     ok(/10 projetos no ano · 7 concluído\(s\) · 3 em andamento/.test(tp) || CHEIO, 'projetos de nov/26: ' + (tp.match(/\d+ projetos no ano[^|]*/) || [''])[0]);
     ok(!/Apresentações gerenciais/.test(tp), '"Apresentações gerenciais mensais" ainda na lista');
+    ok(!/Engenharia \| (Concluído|CONCLUÍDO|EM ANDAMENTO)/.test(tp) && /Garantias Mega Itajaí F4 \| Facilities/.test(tp) && /procedimento \| CR/.test(tp),
+      'áreas: Garantias = Facilities, Reembolsos = CR');
     ok(/30\/11/.test(tp) && /27\/11/.test(tp) && /16\/11/.test(tp) && /30\/10/.test(tp) && /22\/10/.test(tp), 'datas de conclusão de nov/26 faltando');
   }
 }
