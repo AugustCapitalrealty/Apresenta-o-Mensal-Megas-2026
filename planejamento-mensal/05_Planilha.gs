@@ -178,11 +178,11 @@ function registrarMetasNovembro2026() {
 // 27 - Projetos e os ajustes do Farol de 30/11 (PROJ_AJUSTES em farol-guilherme/Farol.gs).
 // Reembolsos: concluído 30/11 e "Apresentações gerenciais mensais" sai (Guilherme, 09/12).
 // Acha a linha pelo nome do projeto (sem acento, "contém") e a coluna pelo cabeçalho.
-// Não inclui projetos novos (Hub dos Megas, F6 etc.: aguardam decisão do Guilherme).
+// Projeto novo: só a Garantias F6 (Guilherme, 09/12). Hub dos Megas, Organograma etc. aguardam decisão dele.
 // gerarApresentacaoPG chama esta função uma vez no deck de nov/26 (propriedade
 // PG_PROJ_NOV26 marca que já rodou: edição à mão depois disso não é sobrescrita).
-// _V2 (09/12, áreas cliente): se a 1ª versão já tiver rodado, roda de novo (dá o mesmo resultado + as áreas).
-const PG_PROP_PROJ_NOV26 = 'PG_PROJ_NOV26_V2';
+// _V3 (09/12, áreas cliente + F6): se uma versão anterior já tiver rodado, roda de novo (mesmo resultado + o novo).
+const PG_PROP_PROJ_NOV26 = 'PG_PROJ_NOV26_V3';
 
 function registrarProjetosNovembro2026() {
   const ss = _pgPlanilha_();
@@ -199,6 +199,9 @@ function registrarProjetosNovembro2026() {
     { contem: 'garantias mega itajai f4', situacao: 'Concluído', concluidoEm: d(16, 11), area: 'Facilities',
       feito: 'Garantias dos contratos e do manual do locatário cadastradas no Infraspeak, com alerta 3 meses antes. Validado pela Engenharia.' },
     { contem: 'garantias mega curitiba f5b', area: 'Facilities' },
+    // Projeto novo na lista (Guilherme, 09/12: "faltou colocar garantias da fase 6"). Dados: ENTREGAS.md, 01/12/2026.
+    { contem: 'garantias mega curitiba f6', adicionar: ['Garantias Mega Curitiba F6', 'Facilities', 'Concluído', d(1, 12),
+      'Garantias da Fase 6 (Armazém 5) cadastradas no Infraspeak: 16 cadastros de 13 documentos, com alerta 3 meses antes.'] },
     { contem: 'contratos de obra', situacao: 'Concluído', concluidoEm: d(27, 11),
       feito: 'Painel web para a Engenharia gerar o deck mensal de contratos de obra de qualquer projeto, com atualização automática.' },
     { contem: 'reembolsos', situacao: 'Concluído', concluidoEm: d(30, 11), area: 'CR',
@@ -217,6 +220,15 @@ function registrarProjetosNovembro2026() {
   let feitos = 0;
   NOVO.forEach(x => {
     const r = v.findIndex((l, i) => i > 0 && _pgNorm_(l[c.proj]).indexOf(x.contem) >= 0);
+    if (x.adicionar) {   // projeto novo: só acrescenta se ainda não estiver na aba (rodar de novo não duplica)
+      if (r >= 0) { Logger.log('  ' + v[r][c.proj] + ': já está na aba'); feitos++; return; }
+      const linha = Array(v[0].length).fill('');
+      [c.proj, c.area, c.sit, c.em, c.feito].forEach((col, j) => { linha[col] = x.adicionar[j]; });
+      sh.appendRow(linha);
+      Logger.log('  ' + x.adicionar[0] + ': acrescentado (' + x.adicionar[2] + ' ' + _pgDataCurta_(x.adicionar[3]) + ')');
+      feitos++;
+      return;
+    }
     if (r < 0) { Logger.log('  ⚠ Projeto não achado: "' + x.contem + '" (nada gravado para ele).'); return; }
     const linha = r + 1;
     if (x.remover) { remover.push(linha); Logger.log('  ' + v[r][c.proj] + ': retirado da lista'); feitos++; return; }

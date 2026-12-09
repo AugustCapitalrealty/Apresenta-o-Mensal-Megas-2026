@@ -127,7 +127,8 @@ function planilha(ctxG) {
     getSheetByName: n => n === 'CONFIG' ? { getRange: () => ({ getDisplayValue: () => situacaoCfg, setValue: v => { situacaoCfg = v; } }) }
       : abas[n] ? { getDataRange: () => ({ getValues: () => abas[n] }),
                     getRange: (l, c) => ({ setValue: v => { abas[n][l - 1][c - 1] = v; } }),
-                    deleteRow: l => { abas[n].splice(l - 1, 1); } } : null };
+                    deleteRow: l => { abas[n].splice(l - 1, 1); },
+                    appendRow: r => { abas[n].push(r); } } : null };
 }
 let situacaoCfg = process.env.SITUACAO || 'SETEMBRO 2026';
 let _planilhaCache = null;
@@ -178,10 +179,14 @@ ok(!deck.slides.some(s => /PG_META_DETALHE/.test(s.notas)), 'slide de detalhe de
     ok(verdes === 8, 'esperava 8 células de status verdes (4 metas × mês/ac.), achei ' + verdes);
     // Projetos de nov/26 (conferidos com o Guilherme em 09/12): 10 no ano, 7 concluídos.
     const tp = textos(deck.slides.find(s => /PG_PROJETOS_ANO/.test(s.notas)));
-    ok(/10 projetos no ano · 7 concluído\(s\) · 3 em andamento/.test(tp) || CHEIO, 'projetos de nov/26: ' + (tp.match(/\d+ projetos no ano[^|]*/) || [''])[0]);
+    ok(/11 projetos no ano · 8 concluído\(s\) · 3 em andamento/.test(tp) || CHEIO, 'projetos de nov/26: ' + (tp.match(/\d+ projetos no ano[^|]*/) || [''])[0]);
     ok(!/Apresentações gerenciais/.test(tp), '"Apresentações gerenciais mensais" ainda na lista');
     ok(!/Engenharia \| (Concluído|CONCLUÍDO|EM ANDAMENTO)/.test(tp) && /Garantias Mega Itajaí F4 \| Facilities/.test(tp) && /procedimento \| CR/.test(tp),
       'áreas: Garantias = Facilities, Reembolsos = CR');
+    ok(/Garantias Mega Curitiba F6 \| Facilities/.test(tp) && /01\/12/.test(tp), 'Garantias F6 (concluído 01/12) faltando');
+    // Rodar o registro de novo não duplica a F6.
+    G.registrarProjetosNovembro2026();
+    ok(_planilhaCache.getSheetByName('PROJETOS').getDataRange().getValues().filter(l => /F6/.test(l[0])).length === 1, 'F6 duplicada ao rodar de novo');
     ok(/30\/11/.test(tp) && /27\/11/.test(tp) && /16\/11/.test(tp) && /30\/10/.test(tp) && /22\/10/.test(tp), 'datas de conclusão de nov/26 faltando');
   }
 }
