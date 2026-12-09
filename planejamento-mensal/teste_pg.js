@@ -122,10 +122,14 @@ function planilha(ctxG) {
       'Texto de exemplo para ver o layout com descrição longa ocupando duas linhas na coluna do que foi feito no projeto.']);
   }
   const abas = { METAS: metas, PROJETOS: proj };
+  // Gravável (getRange(l, c).setValue): o registrarMetasNovembro2026 roda no teste.
   return { getUrl: () => 'https://exemplo/SS1', getId: () => 'SS1',
-    getSheetByName: n => n === 'CONFIG' ? { getRange: () => ({ getDisplayValue: () => 'SETEMBRO 2026' }) }
-      : abas[n] ? { getDataRange: () => ({ getValues: () => abas[n] }) } : null };
+    getSheetByName: n => n === 'CONFIG' ? { getRange: () => ({ getDisplayValue: () => situacaoCfg, setValue: v => { situacaoCfg = v; } }) }
+      : abas[n] ? { getDataRange: () => ({ getValues: () => abas[n] }),
+                    getRange: (l, c) => ({ setValue: v => { abas[n][l - 1][c - 1] = v; } }) } : null };
 }
+let situacaoCfg = process.env.SITUACAO || 'SETEMBRO 2026';
+let _planilhaCache = null;
 
 // ---------------------------------------------------------------- carga do código
 const dir = __dirname;
@@ -134,7 +138,7 @@ const codigo = fs.readdirSync(dir).filter(f => f.endsWith('.gs')).sort()
 const G = { Logger, SlidesApp, DriveApp, console, Date, Math,
   Utilities: { parseCsv },
   PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'SS1', setProperty: () => {} }) } };
-G.SpreadsheetApp = { openById: () => planilha(G) };
+G.SpreadsheetApp = { openById: () => _planilhaCache || (_planilhaCache = planilha(G)), flush: () => {} };
 vm.createContext(G);
 vm.runInContext(codigo, G);
 
@@ -145,6 +149,7 @@ const deck = Object.values(decks)[0];
 // Slide da 1ª versão (portfólio) num deck já gerado: tem que sumir na regeração.
 const velho = deck.insertSlide(5); velho.notas = '【PG_PORTFOLIO】\nslide-id: ' + velho.id;
 const velho2 = deck.insertSlide(6); velho2.notas = '【PG_BRIDGE_TABELA】\nslide-id: ' + velho2.id;
+const velho3 = deck.insertSlide(7); velho3.notas = '【PG_META_DETALHE】\nslide-id: ' + velho3.id;
 G.gerarApresentacaoPG();   // 2ª vez: tem que trocar no lugar, sem duplicar
 ok(!deck.slides.some(s => /PG_PORTFOLIO/.test(s.notas)), 'slide antigo de portfólio não foi removido');
 logs.filter(l => /✗|⚠/.test(l)).forEach(l => console.log('  log: ' + l.split('\n')[0]));
@@ -153,9 +158,24 @@ logs.filter(l => /✗|⚠/.test(l)).forEach(l => console.log('  log: ' + l.split
 const textos = s => s.formas.map(f => f.texto || '').join(' | ');
 const nTags = deck.slides.map(s => (s.notas.match(/【PG_[A-Z_0-9]+】/) || [''])[0]);
 console.log('Slides (' + deck.slides.length + '): ' + deck.slides.map((s, i) => i + ':' + (nTags[i].replace(/【PG_|】/g, '') || (/DESTAQUES/.test(textos(s)) ? 'DESTAQUES(manual)' : 'manual'))).join(' '));
-ok(deck.slides.length === (CHEIO ? 16 : 15), 'quantidade de slides inesperada: ' + deck.slides.length);
+ok(deck.slides.length === (CHEIO ? 12 : 11), 'quantidade de slides inesperada: ' + deck.slides.length);
 ok(deck.slides.filter(s => /PG_PROJETOS_ANO/.test(s.notas)).length === (CHEIO ? 2 : 1), 'páginas da lista de projetos');
-ok(deck.slides.filter(s => /PG_FAROL/.test(s.notas)).length === 1 && deck.slides.filter(s => /PG_META_DETALHE/.test(s.notas)).length === 4, 'metas faltando');
+// Metas = um painel só, igual aos Megas (09/12/2026); detalhe por meta saiu.
+ok(deck.slides.filter(s => /PG_FAROL/.test(s.notas)).length === 1, 'painel de metas faltando');
+ok(!deck.slides.some(s => /PG_META_DETALHE/.test(s.notas)), 'slide de detalhe de meta ainda no deck (foi retirado)');
+{
+  const painel = deck.slides.find(s => /PG_FAROL/.test(s.notas));
+  const t = textos(painel);
+  ['Pontos', 'Direcionador', 'Unidade', 'Sentido', 'Meta Mês', 'Real Mês', 'Meta Ac.', 'Real Ac.', 'PONTUAÇÃO ACUMULADA']
+    .forEach(c => ok(t.indexOf(c) >= 0, 'painel de metas sem "' + c + '"'));
+  const nov = /novembro/i.test(path.basename(csv)) && !process.env.SITUACAO;
+  if (nov) {   // Guilherme: as 4 metas finalizadas até 30/11 → 100/100 e elegível
+    ok(/100 \/ 100 PONTOS/.test(t) && /✓ ELEGÍVEL/.test(t), 'painel de nov/26 não saiu 100/100 elegível: ' + (t.match(/PONTUAÇÃO[^|]*/) || [''])[0]);
+    ok(!/⚠ Situação/.test(t), 'painel de nov/26 ainda avisa situação de outro mês');
+    const verdes = painel.formas.filter(f => f.cor === '#A7E8C0').length;
+    ok(verdes === 8, 'esperava 8 células de status verdes (4 metas × mês/ac.), achei ' + verdes);
+  }
+}
 ok(nTags[0] === '【PG_CAPA】', 'capa não é o 1º slide');
 ok(/DESTAQUES DO PER/.test(textos(deck.slides[1])), 'Destaques não está logo depois da capa');
 ok(deck.slides.filter(s => /DESTAQUES DO PER/.test(textos(s))).length === 1, 'Destaques duplicado na 2ª execução');

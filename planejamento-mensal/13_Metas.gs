@@ -1,9 +1,27 @@
 /**
  * ARQUIVO: 13_Metas.gs
- * 02 METAS — Farol 2026 (tabela + pontuação) e um slide por meta.
- * Fonte: aba METAS da planilha de P&G (carga inicial = Farol de setembro,
- * farol-guilherme/Farol.gs). Pontuação = pontos das metas com Status ano Verde.
+ * 02 METAS — painel de metas NO MESMO LAYOUT dos Megas e de Propriedades
+ * (megas-mensal/13_Slide_Metas.gs · gerarSlideMetas; propriedades-mensal/
+ * 20_Slide_Metas.gs · _renderizarSlideMetas_). Guilherme, 09/12/2026: "as metas
+ * tem que ser o painel igual dos megas e de propriedades".
+ *
+ * Uma tabela só: Meta · Pontos · Direcionador · Unidade · Sentido · Meta Mês ·
+ * Real Mês · Status · Meta Ac. · Real Ac. · Status, células de status coloridas
+ * (verde/amarelo/vermelho), e a barra "PONTUAÇÃO ACUMULADA … / MÍN. 50" com o
+ * selo ELEGÍVEL / NÃO ELEGÍVEL. Saíram os slides de detalhe por meta (os Megas
+ * não têm): tag 【PG_META_DETALHE】 em PG_TAGS_RETIRADAS.
+ *
+ * Fonte: aba METAS da planilha de P&G. As metas de P&G são de entrega (SIM/NÃO):
+ * sem as colunas Unidade / Sentido / Meta mês / Meta ano na aba, vale
+ * SIM/NÃO · = · SIM (o mesmo das metas de projeto de Propriedades).
+ * Pontuação = pontos das metas com Status ano Verde (mesma regra dos Megas).
  */
+
+// Pesos das colunas = os dos Megas (cabem numa linha com fonte 7,5pt).
+const PG_METAS_PESOS = [114, 54, 76, 62, 46, 68, 66, 44, 68, 66, 44];
+
+// Cores das células de status = _metasCorStatus_ dos Megas.
+const PG_METAS_COR_STATUS = { verde: '#A7E8C0', amarelo: '#FCE49A', vermelho: '#F3A9A9' };
 
 function _pgAvisoSituacao_(ctx, situacao) {
   if (!situacao) return '';
@@ -12,73 +30,76 @@ function _pgAvisoSituacao_(ctx, situacao) {
     _pgMesTexto_(ctx).toLowerCase() + ').';
 }
 
-function slideFarolPG_(s, ctx) {
-  const DS = CR_DESIGN_SYSTEM, M = ctx.metas;
-  _pgHeader_(s, 'FAROL DE METAS 2026', 'Planejamento & Gestão · situação em ' + (M.situacao || _pgMesTexto_(ctx)).toLowerCase());
-  const x = DS.marginX + 3;
-  const cols = [{ w: 290, align: 'L' }, { w: 50, align: 'C' }, { w: 62, align: 'C' }, { w: 96, align: 'C' }, { w: 62, align: 'C' }, { w: 96, align: 'C' }];
-  const W = cols.reduce((a, c) => a + c.w, 0);
-  _pgTabela_(s, x, 74, cols, [{ tipo: 'cab', cel: ['META (PRAZO)', 'PONTOS', 'REAL MÊS', 'STATUS MÊS', 'REAL ANO', 'STATUS ANO'] }], 16, 7);
-
-  const alt = Math.min(44, Math.floor(230 / Math.max(M.metas.length, 1)));
-  let y = 90;
-  M.metas.forEach(mt => {
-    _pgLinha_(s, x, y + alt, x + W, y + alt, DS.lines, 0.5);
-    _pgTxt_(s, mt.n + ' · ' + mt.meta, x - 4, y + 2, 298, alt * 0.6, { fs: 8.5, negrito: true });
-    _pgTxt_(s, 'prazo: ' + (mt.prazo ? _pgDataCurta_(mt.prazo) + '/' + String(mt.prazo.getFullYear()).slice(2) : '—') +
-      (mt.direcionador ? ' · ' + mt.direcionador : ''), x - 4, y + alt * 0.55, 298, alt * 0.4, { fs: 7, cor: DS.textMuted });
-    let xx = x + 290;
-    _pgTxt_(s, String(mt.pontos), xx - 5, y, 60, alt, { fs: 9, negrito: true, align: 'C' }); xx += 50;
-    _pgTxt_(s, mt.realMes || '—', xx - 5, y, 72, alt, { fs: 8.5, align: 'C' }); xx += 62;
-    _pgPill_(s, xx + 6, y + alt / 2 - 7, 84, 14, PG_STATUS_META[mt.statusMes] || PG_STATUS_VAZIO); xx += 96;
-    _pgTxt_(s, mt.realAno || '—', xx - 5, y, 72, alt, { fs: 8.5, align: 'C' }); xx += 62;
-    _pgPill_(s, xx + 6, y + alt / 2 - 7, 84, 14, PG_STATUS_META[mt.statusAno] || PG_STATUS_VAZIO);
-    y += alt;
-  });
-
-  // Pontuação
-  const yC = Math.max(y + 14, 300);
-  _pgCard_(s, DS.marginX, yC, PG_W - 2 * DS.marginX, 62, null, DS.verde);
-  _pgTxt_(s, String(M.atingidos), DS.marginX + 10, yC + 8, 60, 40, { fs: 28, negrito: true, fonte: DS.titulos });
-  _pgTxt_(s, '/ ' + M.total + ' pontos', DS.marginX + 66, yC + 18, 90, 22, { fs: 10, cor: DS.textMuted });
-  const xb = DS.marginX + 170, wb = 300, frac = M.total ? M.atingidos / M.total : 0;
-  _pgRet_(s, xb, yC + 18, wb, 10, DS.cinzaBarra, { forma: SlidesApp.ShapeType.ROUND_RECTANGLE });
-  if (frac > 0) _pgRet_(s, xb, yC + 18, Math.max(wb * frac, 10), 10, DS.verde, { forma: SlidesApp.ShapeType.ROUND_RECTANGLE });
-  const xe = xb + wb * (PG_METAS_PONTOS_ELEGIVEL / (M.total || 100));
-  if (M.total) _pgLinha_(s, xe, yC + 13, xe, yC + 33, DS.brandDark, 1.25);
-  _pgTxt_(s, 'mín. ' + PG_METAS_PONTOS_ELEGIVEL + ' pontos para elegibilidade', xb - 4, yC + 32, 300, 14, { fs: 7.5, cor: DS.textBody });
-  const ating = M.metas.filter(x => x.statusAno === 'verde').map(x => 'meta ' + x.n);
-  _pgTxt_(s, ating.length ? 'Atingidas: ' + ating.join(', ') + '.' : 'Nenhuma meta atingida ainda.',
-    xb + wb + 14, yC + 8, PG_W - DS.marginX - (xb + wb + 14) - 6, 46, { fs: 8, cor: DS.textBody });
-  _pgRodape_(s, 'Fonte: ' + PG_PLANILHA_NOME + ', aba METAS. Pontua a meta com Status ano = Verde.' + _pgAvisoSituacao_(ctx, M.situacao));
+// Status sem preenchimento: SIM → verde, NÃO/vazio → amarelo (regra dos Megas).
+function _pgStatusMetaCalc_(manual, real) {
+  if (manual) return manual;
+  return String(real || '').trim().toUpperCase() === 'SIM' ? 'verde' : 'amarelo';
 }
 
-function slideMetaDetalhePG_(s, ctx, mt) {
-  const DS = CR_DESIGN_SYSTEM;
-  const prazo = mt.prazo ? _pgDataCurta_(mt.prazo) + '/' + mt.prazo.getFullYear() : '—';
-  _pgHeader_(s, 'META ' + mt.n + ' · ' + mt.meta.toUpperCase(),
-    [mt.pontos + ' pontos', mt.direcionador, 'prazo ' + prazo].filter(Boolean).join(' · '));
-  const st = PG_STATUS_META[mt.statusAno] || PG_STATUS_VAZIO;
+function slideFarolPG_(s, ctx) {
+  const DS = CR_DESIGN_SYSTEM, M = ctx.metas;
+  const mesTxt = (M.situacao || _pgMesTexto_(ctx)).toLowerCase();
+  _pgHeader_(s, 'METAS', 'Objetivos e Resultados · Planejamento & Gestão · ' + mesTxt);
 
-  // Coluna da esquerda: status
-  let y0 = _pgCard_(s, DS.marginX, 76, 190, 230, 'STATUS', st.cor);
-  _pgPill_(s, DS.marginX + 16, y0 + 8, 158, 24, st, 9);
-  [['REAL NO MÊS', mt.realMes, PG_STATUS_META[mt.statusMes]], ['REAL NO ANO', mt.realAno, PG_STATUS_META[mt.statusAno]]].forEach((r, i) => {
-    const yy = y0 + 48 + i * 62;
-    _pgTxt_(s, r[0], DS.marginX + 12, yy, 160, 14, { fs: 7.5, negrito: true, cor: DS.textMuted, fonte: DS.titulos });
-    _pgTxt_(s, r[1] || '—', DS.marginX + 12, yy + 14, 160, 30, { fs: 20, negrito: true, fonte: DS.titulos, cor: r[2] ? r[2].texto : DS.textMain });
+  const soma = PG_METAS_PESOS.reduce((a, b) => a + b, 0);
+  const totalW = PG_W - 12;
+  const larg = PG_METAS_PESOS.map(p => p / soma * totalW);
+  const x0 = Math.round((PG_W - totalW) / 2);
+  const xs = []; let acc = x0;
+  larg.forEach(w => { xs.push(acc); acc += w; });
+
+  let y = 66;
+
+  // Barra de título
+  const tituloH = 22;
+  _pgRet_(s, x0, y, totalW, tituloH, DS.brandMed);
+  _pgTxt_(s, 'METAS ' + ctx.ano + ' · GERÊNCIA DE PLANEJAMENTO E GESTÃO', x0, y, totalW, tituloH,
+    { fs: 11, negrito: true, cor: '#FFFFFF', fonte: DS.titulos, align: 'C' });
+  y += tituloH;
+
+  // Cabeçalho das colunas
+  const cabH = 28;
+  ['META', 'Pontos', 'Direcionador', 'Unidade', 'Sentido', 'Meta Mês', 'Real Mês', 'Status', 'Meta Ac.', 'Real Ac.', 'Status']
+    .forEach((t, c) => {
+      _pgRet_(s, xs[c], y, larg[c], cabH, DS.brandDark, { borda: '#FFFFFF', peso: 1 });
+      _pgTxt_(s, t, xs[c] + 1, y, larg[c] - 2, cabH, { fs: 7, negrito: true, cor: '#FFFFFF', fonte: DS.titulos, align: c === 0 ? 'L' : 'C' });
+    });
+  y += cabH;
+
+  // Barra de pontuação acima do rodapé de fonte (os Megas não têm rodapé).
+  const resumoH = 26, resumoY = PG_H - resumoH - 22;
+  const n = M.metas.length;
+  const rowH = Math.max(20, Math.min(78, Math.floor((resumoY - 6 - y) / Math.max(1, n))));
+
+  M.metas.forEach((mt, i) => {
+    const ry = y + i * rowH;
+    const fundo = i % 2 === 0 ? DS.card : '#F8FAFC';
+    const prazo = mt.prazo ? ' (' + _pgDataCurta_(mt.prazo) + ')' : '';
+    const stMes = _pgStatusMetaCalc_(mt.statusMes, mt.realMes);
+    const stAno = _pgStatusMetaCalc_(mt.statusAno, mt.realAno);
+    const cel = [mt.meta.toUpperCase() + prazo, String(mt.pontos), mt.direcionador || '-', mt.unidade, mt.sentido,
+      mt.metaMes, mt.realMes || '-', null, mt.metaAno, mt.realAno || '-', null];
+    cel.forEach((v, c) => {
+      const ehStatus = c === 7 || c === 10;
+      const cor = ehStatus ? (PG_METAS_COR_STATUS[c === 7 ? stMes : stAno] || DS.lines) : fundo;
+      _pgRet_(s, xs[c], ry, larg[c], rowH, cor, { borda: DS.lines, peso: 1 });
+      if (ehStatus) return;
+      const folga = c === 0 ? 0 : 10;
+      _pgTxt_(s, v, xs[c] + 3 - folga, ry, larg[c] - 6 + folga * 2, rowH,
+        { fs: c === 0 ? 7.5 : (c === 2 && String(v).length > 12 ? 6.5 : 7.5), negrito: c === 0, align: c === 0 ? 'L' : 'C' });
+    });
   });
-  _pgTxt_(s, 'Pontos: ' + mt.pontos + (mt.statusAno === 'verde' ? ' (conquistados)' : ''), DS.marginX + 12, y0 + 168, 170, 14, { fs: 8, cor: DS.textBody });
 
-  // Direita: andamento
-  const xA = DS.marginX + 202, wA = PG_W - DS.marginX - xA;
-  y0 = _pgCard_(s, xA, 76, wA, 230, 'ANDAMENTO', DS.brandMed);
-  _pgTxt_(s, mt.andamento || '(preencher a coluna Andamento na aba METAS)', xA + 12, y0 + 4, wA - 24, 230 - (y0 - 76) - 12,
-    { fs: 11, cor: mt.andamento ? DS.textMain : DS.textMuted, topo: true });
+  // Pontuação (metas com Status ano Verde)
+  const elegivel = M.atingidos >= PG_METAS_PONTOS_ELEGIVEL;
+  _pgRet_(s, x0, resumoY, totalW, resumoH, DS.brandMed);
+  const badgeW = 130, badgeH = 18, badgeX = x0 + totalW - badgeW - 10, badgeY = resumoY + (resumoH - badgeH) / 2;
+  _pgTxt_(s, 'PONTUAÇÃO ACUMULADA  •  ' + Math.round(M.atingidos) + ' / ' + Math.round(M.total) + ' PONTOS  •  MÍN. ' +
+    PG_METAS_PONTOS_ELEGIVEL + ' P/ ELEGIBILIDADE', x0 + 12, resumoY, totalW - badgeW - 36, resumoH,
+    { fs: 9, negrito: true, cor: '#FFFFFF', fonte: DS.titulos });
+  _pgRet_(s, badgeX, badgeY, badgeW, badgeH, elegivel ? DS.verde : DS.vermelho, { forma: SlidesApp.ShapeType.ROUND_RECTANGLE });
+  _pgTxt_(s, elegivel ? '✓ ELEGÍVEL' : '✗ NÃO ELEGÍVEL', badgeX - 6, badgeY, badgeW + 12, badgeH,
+    { fs: 8.5, negrito: true, cor: '#FFFFFF', fonte: DS.titulos, align: 'C' });
 
-  // Próximo passo
-  _pgRet_(s, DS.marginX, 318, PG_W - 2 * DS.marginX, 48, DS.brandDark);
-  _pgTxt_(s, 'PRÓXIMO PASSO', DS.marginX + 10, 322, 200, 12, { fs: 7.5, negrito: true, fonte: DS.titulos, cor: DS.brandSoft });
-  _pgTxt_(s, mt.proximo || '—', DS.marginX + 10, 334, PG_W - 2 * DS.marginX - 20, 30, { fs: 10, cor: '#FFFFFF' });
-  _pgRodape_(s, 'Fonte: ' + PG_PLANILHA_NOME + ', aba METAS.' + _pgAvisoSituacao_(ctx, ctx.metas.situacao));
+  _pgRodape_(s, 'Fonte: ' + PG_PLANILHA_NOME + ', aba METAS. Pontua a meta com Status Ac. verde.' + _pgAvisoSituacao_(ctx, M.situacao));
 }

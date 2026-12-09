@@ -6,7 +6,7 @@
  *   criarPlanilhaPG()        cria a planilha de metas e projetos (o gerar já chama se faltar)
  *   gerarApresentacaoPG()    gera/atualiza o deck do mês inteiro
  *   gerarSoFinanceiroPG()    só Dashboard + DRE + Bridge
- *   gerarSoMetasPG()         só Dashboard + Farol + slides de cada meta
+ *   gerarSoMetasPG()         só Dashboard + painel de metas (layout dos Megas)
  *   gerarSoProjetosPG()      só Dashboard + lista de projetos do ano
  *   diagnosticarPG()         confere export, planilha e deck sem mexer em nada
  *
@@ -27,6 +27,13 @@ function _pgContexto_() {
   fin.avisos.forEach(a => Logger.log('⚠ ' + a));
   // Sem planilha, metas e projetos sumiam do deck (1ª geração, 12/11/2026): cria na hora.
   if (!_pgPlanilha_()) { Logger.log('Planilha de P&G não encontrada — criando agora.'); criarPlanilhaPG(); }
+  // Nov/26: as 4 metas foram finalizadas até 30/11 (Guilherme, 08 e 09/12/2026). Se a
+  // planilha ainda estiver em outro mês, grava a situação de novembro antes de ler
+  // (o PDF de 09/12 saiu com a situação de setembro porque isso não tinha sido rodado).
+  if (ctx.mes === 10 && ctx.ano === 2026 && _pgNorm_(_pgSituacaoEm_()) !== _pgNorm_('NOVEMBRO 2026')) {
+    try { Logger.log('Planilha de metas fora de novembro/2026 — gravando a situação de novembro.'); registrarMetasNovembro2026(); }
+    catch (e) { Logger.log('⚠ registrarMetasNovembro2026: ' + e.message); }
+  }
   try { ctx.metas = obterMetasPG_(); } catch (e) { Logger.log('⚠ Metas: ' + e.message); ctx.metas = null; }
   try { ctx.projetos = obterProjetosPG_(); } catch (e) { Logger.log('⚠ Projetos: ' + e.message); ctx.projetos = null; }
   if (!ctx.metas) Logger.log('⚠ Planilha/aba METAS não encontrada — rode criarPlanilhaPG().');
@@ -53,8 +60,7 @@ function _pgGerar_(o) {
     if (o.metas) {
       if (o.capas) P('Divisória 02 Metas', T.SEC2, novo => slideSecaoPG_(novo(), ctx, 2));
       if (ctx.metas) {
-        P('Farol de metas', T.FAROL, novo => slideFarolPG_(novo(), ctx));
-        P('Metas — detalhe', T.META, novo => ctx.metas.metas.forEach(mt => slideMetaDetalhePG_(novo(), ctx, mt)));
+        P('Painel de metas', T.FAROL, novo => slideFarolPG_(novo(), ctx));
       }
     }
     if (o.projetos) {

@@ -26,14 +26,15 @@ const PG_ID_NOTA = 'slide-id: ';
 
 // Slides que saíram do deck (12/11/2026, pedidos do Guilherme): removidos se ainda existirem.
 // Portfólio/cronograma/entregas → lista de projetos do ano; mês a mês ("Análise de variação") → retirado.
-const PG_TAGS_RETIRADAS = ['【PG_PORTFOLIO】', '【PG_CRONOGRAMA】', '【PG_ENTREGAS】', '【PG_BRIDGE_TABELA】'];
+// 09/12/2026: slides de detalhe por meta → saem; as metas ficam só no painel igual aos Megas.
+const PG_TAGS_RETIRADAS = ['【PG_PORTFOLIO】', '【PG_CRONOGRAMA】', '【PG_ENTREGAS】', '【PG_BRIDGE_TABELA】', '【PG_META_DETALHE】'];
 
 function _pgRemoverRetirados_() {
   let n = 0;
   _pgDeckAtual_.getSlides().forEach(s => {
     if (PG_TAGS_RETIRADAS.some(t => _pgEhGerado_(s, t))) { s.remove(); n++; }
   });
-  if (n) Logger.log('Removidos ' + n + ' slide(s) que saíram do deck (portfólio/cronograma/entregas/mês a mês).');
+  if (n) Logger.log('Removidos ' + n + ' slide(s) que saíram do deck (portfólio/cronograma/entregas/mês a mês/detalhe das metas).');
 }
 
 // A ORDEM DO DECK — mudar a ordem é mudar só esta lista.
@@ -41,7 +42,7 @@ function _pgEstrutura_() {
   const T = PG_TAG;
   return [T.CAPA, 'DESTAQUES', T.DASHBOARD,
     T.SEC1, T.DRE, T.BRIDGE_GRAF,
-    T.SEC2, T.FAROL, T.META,
+    T.SEC2, T.FAROL,
     T.SEC3, T.PROJETOS_ANO,
     T.FIM];
 }

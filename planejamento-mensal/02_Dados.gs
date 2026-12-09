@@ -356,6 +356,11 @@ function obterMetasPG_() {
     direcionador: String(r['direcionador'] || '').trim(),
     prazo: _pgData_(r['prazo']),
     pontos: _pgNum_(r['pontos']) || 0,
+    // Painel igual aos Megas: sem estas colunas na aba, meta de entrega (SIM/NÃO · = · SIM).
+    unidade: String(r['unidade'] || '').trim() || 'SIM/NÃO',
+    sentido: String(r['sentido'] || '').trim() || '=',
+    metaMes: String(r['meta mes'] || '').trim() || 'SIM',
+    metaAno: String(r['meta ano'] || r['meta ac.'] || r['meta acum.'] || '').trim() || 'SIM',
     realMes: String(r['real mes'] || '').trim(),
     statusMes: st(r['status mes']),
     realAno: String(r['real ano'] || '').trim(),
