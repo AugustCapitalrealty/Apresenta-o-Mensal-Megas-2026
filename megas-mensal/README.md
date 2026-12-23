@@ -110,6 +110,7 @@ está no array `passos` do `00_Main.gs`. Arquivos:
 |---|---|
 | `Suporte_RegistroDados.gs` | Grava os indicadores de cada geração na aba `HISTORICO` (histórico consultável) |
 | `Suporte_Historico.gs` | Versionamento visual no Drive + cópias "VERSÃO FINAL" sob demanda |
+| `06_Ajustes_Nov26.gs` | Correção pontual dos 4 decks de nov/26 sem regerar (`conferirAjustesNov26` só lê, `aplicarAjustesNov26` troca). Pode sair depois do envio. `conferirSetasCorretivas` mostra no log as setas de Corretivas dos 3 Megas. Teste: `teste_setas_corretivas.js` |
 | `Suporte_SetupPlanilha.gs` | Setup inicial (uso único): duplica abas-modelo por cidade |
 
 ### Mapa de Chuvas (`24_Slide_MapaChuvas.gs`, desde 16/10/2026)

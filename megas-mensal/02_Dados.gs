@@ -321,8 +321,10 @@ function _numLenient_(v) {
 
 // Variação do valor ATUAL (do slide) vs o mês anterior no HISTÓRICO VALIDADO.
 // O histórico guarda os meses fechados (ex.: 05/2026); o mês atual (06/2026)
-// vem do próprio slide. Compara com o maior mês do histórico ANTES do mês de
-// referência. Retorna { atual, anterior, delta } ou null.
+// vem do próprio slide. Compara SÓ com o mês imediatamente anterior ao de
+// referência: se ele não estiver no histórico, devolve null (slide sem seta).
+// Até 23/12/2026 usava o último mês que achasse, e out/26 e nov/26 saíram com
+// "vs mês anterior" comparando com junho. Retorna { atual, anterior, delta }.
 //   deltaVsMesAnterior_('95%', 'SLA MENSAL', 'PREVENTIVAS')
 //   deltaVsMesAnterior_('17',  'Chamados criados', 'CHAMADOS')
 function deltaVsMesAnterior_(atual, indicador, aba) {
@@ -331,18 +333,13 @@ function deltaVsMesAnterior_(atual, indicador, aba) {
   const serie = lerHistoricoValidado(indicador, aba ? { aba } : {});
   if (!serie.length) return null;
 
-  let ordRef = Infinity;
-  try { const r = obterMesReferencia_(); ordRef = r.ano * 100 + (r.index + 1); } catch (e) {}
-
-  // Mês anterior = maior mês do histórico ESTRITAMENTE antes do mês de referência
-  let prev = null;
-  serie.forEach(p => { if (p.ord < ordRef && (!prev || p.ord > prev.ord)) prev = p; });
-  // Fallback: nada antes da referência → usa o mais recente que não seja o próprio mês
+  const ref = obterMesReferencia_();
+  const ordAnt = ref.index > 0 ? ref.ano * 100 + ref.index : (ref.ano - 1) * 100 + 12;
+  const prev = serie.find(p => p.ord === ordAnt);
   if (!prev) {
-    const outros = serie.filter(p => p.ord !== ordRef);
-    if (outros.length) prev = outros[outros.length - 1];
+    Logger.log('Sem seta em "' + indicador + '": o HISTÓRICO não tem o mês ' + ordAnt + '.');
+    return null;
   }
-  if (!prev) return null;
 
   return { atual: atualN, anterior: prev.valor, delta: Math.round((atualN - prev.valor) * 100) / 100 };
 }
@@ -1675,11 +1672,16 @@ function obterDadosCorretivasV6() {
     Logger.log('obterDadosCorretivasV6 disponibilidade/tempo: ' + e.message);
   }
 
-  // 3. Tendências vs mês anterior (histórico validado, aba CHAMADOS)
+  // 3. Tendências vs mês anterior. Criados, fechados e tempo médio saem da
+  // MESMA fonte do valor (BD-CORRETIVAS), contada no mês anterior; o HISTÓRICO
+  // só entra se a BD falhar. Disponibilidade continua no HISTÓRICO.
   const _d = (atual, ind) => { const r = deltaVsMesAnterior_(atual, ind, 'CHAMADOS'); return r ? r.delta : null; };
-  const dCri = _d(kpiData.mCriados, 'Chamados criados');
-  const dFec = _d(kpiData.mFechados, 'Chamados fechados');
-  const dTmp = _d(kpiData.mTempo, 'Tempo médio entre criado e fechado');
+  const ant = fluxo ? _ckSafeCorretivas_(() => obterFluxoCorretivasBD_(-1)) : null;
+  const _dBD = (a, b) => (a == null || b == null) ? null : Math.round(a) - Math.round(b);
+  const dCri = fluxo ? (ant && _dBD(fluxo.mCriados,  ant.mCriados))  : _d(kpiData.mCriados, 'Chamados criados');
+  const dFec = fluxo ? (ant && _dBD(fluxo.mFechados, ant.mFechados)) : _d(kpiData.mFechados, 'Chamados fechados');
+  const dTmp = (fluxo && fluxo.mTempoH != null) ? (ant && _dBD(fluxo.mTempoH, ant.mTempoH))
+                                                : _d(kpiData.mTempo, 'Tempo médio entre criado e fechado');
   const dDisp = _d(kpiData.mDisp, 'Índice de disponibilidade');
   const dDispAc = _d(kpiData.aDisp, 'Índice de disponibilidade - ACUMULADO');
 
@@ -4099,7 +4101,8 @@ function _lerBdCorretivasCru_() {
 //
 // Retorna { mCriados, mFechados, aCriados, aFechados, total } ou null se a
 // base não trouxer nenhuma linha do empreendimento ativo.
-function obterFluxoCorretivasBD_() {
+// deslocMes: 0 (padrão) = mês de referência; -1 = mês anterior (setas).
+function obterFluxoCorretivasBD_(deslocMes) {
   const itens = _lerBdCorretivasCru_();
   if (!itens.length) return null;
 
@@ -4117,9 +4120,10 @@ function obterFluxoCorretivasBD_() {
   }
 
   const ref    = obterMesReferencia_();
-  const refIni = new Date(Date.UTC(ref.ano, ref.index, 1));
-  const refFim = new Date(Date.UTC(ref.ano, ref.index + 1, 1));   // exclusivo
-  const anoIni = new Date(Date.UTC(ref.ano, 0, 1));
+  const idx    = ref.index + (deslocMes || 0);
+  const refIni = new Date(Date.UTC(ref.ano, idx, 1));
+  const refFim = new Date(Date.UTC(ref.ano, idx + 1, 1));   // exclusivo
+  const anoIni = new Date(Date.UTC(refIni.getUTCFullYear(), 0, 1));
 
   const dentro = (d, ini, fim) => !!d && d >= ini && d < fim;
 
